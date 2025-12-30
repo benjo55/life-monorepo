@@ -1,0 +1,251 @@
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+
+import { StoreApi, UseBoundStore } from "zustand";
+import { BaseEntity, GeoJSONFeature } from "../components/Commons/interfaces";
+import parsePhoneNumberFromString from "libphonenumber-js";
+
+export function notifyAction(libelle: string) {
+  let t: string = libelle;
+  toast(t);
+}
+
+export function getProperty<T, K extends keyof T>(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+export type PropertyNames<T> = keyof T;
+
+export type PropertyTypes<T> = {
+  [K in keyof T]: T[K];
+};
+
+export type NumberOfProperties<T> = keyof T extends never
+  ? 0
+  : keyof T extends infer K
+  ? K[]["length"]
+  : never;
+
+export interface EntityContext<T> {
+  previousEntities: T[] | undefined;
+}
+
+interface EntityWithId {
+  id: number;
+}
+
+export function hasId<T>(entity: T): entity is T & EntityWithId {
+  return (entity as EntityWithId).id !== undefined;
+}
+
+export function getEntityId<T>(entity: T): number | undefined {
+  if (hasId(entity)) {
+    return entity.id;
+  }
+  return undefined;
+}
+// Example usage
+// interface User {
+//   name: string;
+//   age: number;
+//   isActive: boolean;
+// }
+
+// type UserPropertyNames = PropertyNames<User>; // "name" | "age" | "isActive"
+// type UserPropertyTypes = PropertyTypes<User>; // { name: string; age: number; isActive: boolean }
+// type UserNumberOfProperties = NumberOfProperties<User>; // 3
+
+export type Entity = BaseEntity; // Définition de base pour les entités avec un champ `id`
+
+export type EntityStore<T extends Entity> = {
+  setEntityId: (id: T["id"]) => void;
+  setEntityForm: (entity: T) => void;
+};
+
+export const handleDelete = <T extends Entity>(
+  endpoint: string,
+  store: UseBoundStore<StoreApi<EntityStore<T>>>
+) => {
+  const navigate = useNavigate();
+
+  return () => {
+    store.getState().setEntityId(0);
+    navigate(endpoint);
+  };
+};
+
+export const handleUpdate = <T extends Entity>(
+  entity: T,
+  store: UseBoundStore<StoreApi<EntityStore<T>>>
+) => {
+  store.getState().setEntityId(entity.id);
+  store.getState().setEntityForm({ ...entity });
+};
+
+export const parseObject = (object: string | null | undefined) => {
+  if (!object || object.trim() === "") {
+    return null; // 🔥 Évite `JSON.parse("")`
+  }
+
+  try {
+    return JSON.parse(object);
+  } catch (error) {
+    console.error(
+      "Erreur lors du parsing de l'objet :",
+      error,
+      "Valeur reçue :",
+      object
+    );
+    return null; // 🔥 Retourne `null` au lieu de planter l'application
+  }
+};
+
+export const areAddressesEqual = (
+  address1: GeoJSONFeature | string | null,
+  address2: GeoJSONFeature | string | null
+) => {
+  return JSON.stringify(address1 || {}) === JSON.stringify(address2 || {});
+};
+
+// Fonction pour formater le numéro de téléphone
+export const formatPhoneNumber = (phone: string) => {
+  const parsed = parsePhoneNumberFromString(phone);
+  return parsed ? parsed.formatInternational() : phone; // Format avec espaces
+};
+
+export function capitalizeName(input: string): string {
+  if (!input) return "";
+
+  // Nettoyage des espaces superflus
+  input = input.trim().replace(/\s+/g, " ");
+
+  // Séparateurs à traiter : espace, tiret, apostrophe
+  const separators = [" ", "-", "'"];
+
+  let result = "";
+  for (let i = 0; i < input.length; i++) {
+    const currentChar = input[i];
+    const prevChar = i > 0 ? input[i - 1] : "";
+
+    if (i === 0 || separators.includes(prevChar)) {
+      result += currentChar.toUpperCase();
+    } else {
+      result += currentChar.toLowerCase();
+    }
+  }
+
+  return result;
+}
+
+export const getCityLabelFromGeoJSON = (
+  geoJson: string | null | undefined
+): string => {
+  if (!geoJson) return "❌ inconnue";
+  try {
+    const parsed = JSON.parse(geoJson);
+    return parsed?.properties?.label || "❌ inconnue";
+  } catch (e) {
+    return "❌ invalide";
+  }
+};
+
+export function groupByFirstLetter(items: any[], key: string = "entityName") {
+  return items.reduce((acc, item) => {
+    const letter = item[key]?.charAt(0).toUpperCase() || "#";
+    if (!acc[letter]) acc[letter] = [];
+    acc[letter].push(item);
+    return acc;
+  }, {} as Record<string, any[]>);
+}
+
+export function extractAddressLabel(json: string): string {
+  try {
+    const obj = JSON.parse(json);
+    if (obj?.properties?.label) return obj.properties.label;
+  } catch (e) {
+    // Pas un JSON ? On affiche tel quel, ou rien.
+  }
+  return json;
+}
+
+export function valueFormatter(propertyName: string, value: string | null) {
+  if (
+    (propertyName === "PostalAddress" || propertyName === "TaxAddress") &&
+    value
+  ) {
+    return extractAddressLabel(value);
+  }
+  return value ?? "(vide)";
+}
+
+export function sanitizeIsin(isin: string | undefined | null): string {
+  return (isin ?? "")
+    .trim()
+    .replace(/[^A-Za-z0-9]/g, "")
+    .toUpperCase();
+}
+
+export const formatEuro = (val: number | null | undefined) =>
+  val !== null && val !== undefined
+    ? val.toLocaleString("fr-FR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }) + " €"
+    : "-";
+
+export function extractErrorMessage(error: any): string {
+  if (error?.response?.data) {
+    const data = error.response.data;
+    if (typeof data === "string") return data;
+    if (typeof data === "object")
+      return data.message || data.error || JSON.stringify(data);
+  }
+  if (typeof error === "string") return error;
+  if (error?.message) return error.message;
+  return "Erreur inconnue.";
+}
+
+/**
+ * Formate un nombre en pourcentage (fr-FR)
+ * Ex : 0.1234 → 12,34 %
+ * Si ton backend renvoie déjà en %, mets `multiply=false`
+ */
+export const formatPercent = (
+  value?: number | null,
+  multiply = true
+): string => {
+  if (value === null || value === undefined || isNaN(value)) return "–";
+  const val = multiply ? value * 100 : value;
+  return val.toLocaleString("fr-FR", {
+    style: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+/**
+ * Formate un nombre standard à la française (pas de symbole €)
+ * Ex : 1234.567 → 1 234,567
+ */
+export const formatNumberFr = (
+  value?: number | null,
+  digits: { min?: number; max?: number } = { min: 2, max: 4 }
+): string => {
+  if (value === null || value === undefined || isNaN(value)) return "–";
+  return value.toLocaleString("fr-FR", {
+    minimumFractionDigits: digits.min ?? 2,
+    maximumFractionDigits: digits.max ?? 4,
+  });
+};
+
+/**
+ * Formate le nombre de parts avec 5 décimales et une virgule française.
+ * Ex : 1234.56789 → "1 234,56789"
+ */
+export const formatShares = (value?: number | null): string => {
+  if (value === null || value === undefined || isNaN(value)) return "–";
+  return value.toLocaleString("fr-FR", {
+    minimumFractionDigits: 5,
+    maximumFractionDigits: 5,
+  });
+};
