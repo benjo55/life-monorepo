@@ -35,6 +35,7 @@ import {
   Text,
   Th,
   Thead,
+  Tooltip as ChakraTooltip,
   Tr,
   useColorModeValue,
   useDisclosure,
@@ -366,38 +367,78 @@ const ContractSituationView: React.FC<Props> = ({
   });
 
   const totalContractValue =
-  contract.currentValue ??
-  sortedCompartments.reduce(
-    (sum, c) => sum + (c.currentValue ?? 0),
-    0
-  );
+    contract.currentValue ??
+    sortedCompartments.reduce((sum, c) => sum + (c.currentValue ?? 0), 0);
 
-const accordionSections = sortedCompartments.map((c) => {
-  const value = c.currentValue ?? 0;
-  const percent =
-    totalContractValue > 0 ? (value / totalContractValue) * 100 : 0;
+  const accordionSections = sortedCompartments.map((c) => {
+    const value = c.currentValue ?? 0;
+    const percent =
+      totalContractValue > 0 ? (value / totalContractValue) * 100 : 0;
 
-  const baseTitle =
-    c.isDefault || c.label?.toLowerCase() === "global"
-      ? "🌐 Compartiment Global"
-      : `📂 Compartiment ${c.label}`;
+    const supports = c.supports ?? [];
 
-  return {
-    title: (
-      <HStack justify="space-between" w="100%">
-        <Text fontWeight="bold">{baseTitle}</Text>
+    const invested = supports.reduce(
+      (sum, s) => sum + (s.investedAmount ?? 0),
+      0
+    );
 
-        {value > 0 && (
-          <Badge colorScheme="purple">
-            {formatEuro(value)} • {percent.toFixed(1)} %
-          </Badge>
-        )}
-      </HStack>
-    ),
-    supports: c.supports ?? [],
-  };
-});
+    const current = supports.reduce(
+      (sum, s) => sum + (s.currentAmount ?? 0),
+      0
+    );
 
+    const performance = current - invested;
+    const performancePercent =
+      invested > 0 ? (performance / invested) * 100 : 0;
+
+    const perfColor =
+      performance > 0 ? "green" : performance < 0 ? "red" : "gray";
+
+    const baseTitle =
+      c.isDefault || c.label?.toLowerCase() === "global"
+        ? "🌐 Compartiment Global"
+        : `📂 Compartiment ${c.label}`;
+
+    return {
+      title: (
+        <HStack justify="space-between" w="100%">
+          <Text fontWeight="bold">{baseTitle}</Text>
+
+          <HStack spacing={2}>
+            {/* 🔹 POIDS DU COMPARTIMENT (existant) */}
+            {value > 0 && (
+              <ChakraTooltip
+                label="Poids du compartiment dans la valeur totale du contrat"
+                placement="top"
+                hasArrow
+              >
+                <Badge colorScheme="purple" variant="subtle">
+                  {formatEuro(value)} • {percent.toFixed(1)} %
+                </Badge>
+              </ChakraTooltip>
+            )}
+
+            {/* 🔹 PERFORMANCE DU COMPARTIMENT (nouveau) */}
+            {invested > 0 && (
+              <ChakraTooltip
+                label={`Performance du compartiment : valeur actuelle (${formatEuro(
+                  current
+                )}) − montant investi (${formatEuro(invested)})`}
+                placement="top"
+                hasArrow
+              >
+                <Badge colorScheme={perfColor} variant="solid">
+                  {performance >= 0 ? "+" : ""}
+                  {formatEuro(performance)} • {performancePercent.toFixed(1)} %
+                </Badge>
+              </ChakraTooltip>
+            )}
+          </HStack>
+        </HStack>
+      ),
+      supports,
+    };
+  });
 
   const toggleAll = () => {
     if (openIndexes.length === accordionSections.length) setOpenIndexes([]);
@@ -530,7 +571,9 @@ const accordionSections = sortedCompartments.map((c) => {
                     ))}
                   </Pie>
 
-                  <Tooltip formatter={(v: number | undefined) => formatEuro(v ?? 0)} />
+                  <Tooltip
+                    formatter={(v: number | undefined) => formatEuro(v ?? 0)}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </Box>

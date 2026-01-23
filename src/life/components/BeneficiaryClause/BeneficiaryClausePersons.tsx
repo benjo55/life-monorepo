@@ -6,10 +6,16 @@ import CustomContainer from "../Commons/Basic/CustomContainer";
 import HeaderContainer from "../Commons/Basic/HeaderContainer";
 import { BeneficiaryClausePerson } from "../../entities/BeneficiaryClausePerson";
 import Person from "../../entities/Person";
-import { useBeneficiaryClauseStore } from "../../storeEntity";
+import { useBeneficiaryClauseStore, usePersonStore } from "../../storeEntity";
 
 const BeneficiaryClausePersons = () => {
   const { entity, entityForm } = useBeneficiaryClauseStore();
+  const {
+    setEntityId: setPersonId,
+    setEntity: setPerson,
+    setEntityForm: setPersonForm,
+  } = usePersonStore();
+
   const navigate = useNavigate();
 
   const [displayedBeneficiaries, setDisplayedBeneficiaries] = useState<
@@ -32,6 +38,11 @@ const BeneficiaryClausePersons = () => {
   }, [entity?.beneficiaries, entityForm?.beneficiaries]);
 
   const handleUpdate = (person: Person) => {
+    setPersonId(person.id);
+    setPerson(person);
+    setPersonForm({
+      ...person,
+    });
     navigate(`/persons/${person.id}`);
   };
 
