@@ -21,7 +21,11 @@ import { formatEuro } from "../../functions/functions";
 
 interface Props {
   initialPremium?: number;
+  paidExecuted?: number;
+  paidPending?: number;
   totalPayments?: number;
+  withdrawnExecuted?: number;
+  withdrawnPending?: number;
   totalWithdrawals?: number;
   netInvested?: number;
   currentValue?: number;
@@ -32,12 +36,20 @@ const MotionBox = motion.create(Box);
 
 const ContractFinancialStats = ({
   initialPremium = 0,
+  paidExecuted = 0,
+  paidPending = 0,
   totalPayments = 0,
+  withdrawnExecuted = 0,
+  withdrawnPending = 0,
   totalWithdrawals = 0,
   netInvested = 0,
   currentValue = 0,
   performancePercent = 0,
 }: Props) => {
+  const effectivePaid = paidExecuted ?? totalPayments;
+  const pendingPaid = paidPending ?? 0;
+  const effectiveWithdrawn = withdrawnExecuted ?? totalWithdrawals;
+  const pendingWithdrawn = withdrawnPending ?? 0;
   const bgCard = useColorModeValue("white", "gray.900");
   const textColor = useColorModeValue("gray.700", "gray.200");
   const subTextColor = useColorModeValue("gray.500", "gray.400");
@@ -48,7 +60,6 @@ const ContractFinancialStats = ({
   const perfIcon = perfPositive ? <TrendingUpIcon /> : <TrendingDownIcon />;
 
   const gainLoss = currentValue - netInvested;
-  const totalContributed = initialPremium + totalPayments;
 
   return (
     <MotionBox
@@ -100,7 +111,9 @@ const ContractFinancialStats = ({
 
             {/* --- Net investi --- */}
             <Stat>
-              <StatLabel color={textColor}>Net investi</StatLabel>
+              <StatLabel color={textColor}>
+                Net investi (hors opérations en attente)
+              </StatLabel>
               <StatNumber color="blue.500" fontSize="xl">
                 {formatEuro(netInvested)}
               </StatNumber>
@@ -160,25 +173,50 @@ const ContractFinancialStats = ({
               Répartition synthétique :
             </Text>
 
-            {/* --- Versé --- */}
+            {/* Versements */}
             <HStack justify="space-between">
-              <Text color="green.600">Versé</Text>
-              <Text color="green.600" fontWeight="bold">
-                {formatEuro(totalContributed)}
+              <Text color="green.400">Versé effectif</Text>
+              <Text color="green.400" fontWeight="bold">
+                {formatEuro(effectivePaid)}
               </Text>
             </HStack>
 
-            {/* --- Retiré --- */}
+            {pendingPaid > 0 && (
+              <HStack justify="space-between">
+                <Text color="orange.300" fontStyle="italic">
+                  Versé en attente de dénouement
+                </Text>
+                <Text color="orange.300" fontWeight="bold">
+                  {formatEuro(pendingPaid)}
+                </Text>
+              </HStack>
+            )}
+
+            {/* --- Retiré effectif --- */}
             <HStack justify="space-between">
-              <Text color="red.500">Retiré</Text>
+              <Text color="red.500">Retiré effectif</Text>
               <Text color="red.500" fontWeight="bold">
-                {formatEuro(totalWithdrawals)}
+                {formatEuro(effectiveWithdrawn)}
               </Text>
             </HStack>
+
+            {/* --- Retiré en attente --- */}
+            {pendingWithdrawn > 0 && (
+              <HStack justify="space-between">
+                <Text color="orange.400" fontStyle="italic">
+                  Retiré en attente de dénouement
+                </Text>
+                <Text color="orange.400" fontWeight="bold">
+                  {formatEuro(pendingWithdrawn)}
+                </Text>
+              </HStack>
+            )}
 
             {/* --- Net investi --- */}
             <HStack justify="space-between">
-              <Text color="blue.500">Net investi</Text>
+              <Text color="blue.500">
+                Net investi (hors opérations en attente)
+              </Text>
               <Text color="blue.500" fontWeight="bold">
                 {formatEuro(netInvested)}
               </Text>

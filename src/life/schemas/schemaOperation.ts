@@ -10,14 +10,14 @@ export const operationSupportAllocationSchema = z.object({
   amount: z
     .preprocess(
       (val) => (val === "" ? undefined : Number(val)),
-      z.number().min(0).optional()
+      z.number().min(0).optional(),
     )
     .nullable()
     .optional(),
   percentage: z
     .preprocess(
       (val) => (val === "" ? undefined : Number(val)),
-      z.number().min(0).max(100).optional()
+      z.number().min(0).max(100).optional(),
     )
     .nullable()
     .optional(),
@@ -26,14 +26,14 @@ export const operationSupportAllocationSchema = z.object({
   navAtOperation: z
     .preprocess(
       (val) => (val === "" ? undefined : Number(val)),
-      z.number().optional()
+      z.number().optional(),
     )
     .nullable()
     .optional(),
   navDateAtOperation: z
     .preprocess(
       (val) => (val ? new Date(val as string) : undefined),
-      z.date().optional()
+      z.date().optional(),
     )
     .nullable()
     .optional(),
@@ -107,7 +107,7 @@ const schemaOperation = z
       if (hasPct) {
         const totalPct = data.allocations.reduce(
           (s, a) => s + (a.percentage ?? 0),
-          0
+          0,
         );
         if (totalPct !== 100) {
           ctx.addIssue({
@@ -119,7 +119,7 @@ const schemaOperation = z
       } else if (hasAmount) {
         const totalAmount = data.allocations.reduce(
           (s, a) => s + (a.amount ?? 0),
-          0
+          0,
         );
         if (data.amount !== null && totalAmount !== data.amount) {
           ctx.addIssue({
@@ -139,14 +139,13 @@ const schemaOperation = z
     }
     switch (data.type) {
       // 🔹 Rachats
-      case "PartialWithdrawal":
       case "ScheduledWithdrawal":
-      case "TotalWithdrawal":
         if (!data.withdrawalDetail) {
           ctx.addIssue({
             path: ["withdrawalDetail"],
             code: z.ZodIssueCode.custom,
-            message: "Les détails de retrait sont obligatoires",
+            message:
+              "Les détails de retrait sont obligatoires pour un rachat programmé",
           });
         } else {
           if (data.withdrawalDetail.grossAmount === undefined) {
@@ -156,10 +155,7 @@ const schemaOperation = z
               message: "Le montant brut est obligatoire",
             });
           }
-          if (
-            data.type === "ScheduledWithdrawal" &&
-            !data.withdrawalDetail.startDate
-          ) {
+          if (!data.withdrawalDetail.startDate) {
             ctx.addIssue({
               path: ["withdrawalDetail.startDate"],
               code: z.ZodIssueCode.custom,
@@ -168,6 +164,11 @@ const schemaOperation = z
             });
           }
         }
+        break;
+
+      case "PartialWithdrawal":
+      case "TotalWithdrawal":
+        // ❌ aucun withdrawalDetail requis
         break;
 
       // 🔹 Arbitrage

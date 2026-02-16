@@ -49,10 +49,10 @@ const OperationAttributes = () => {
 
   // 🔹 States pour allocations
   const [mode, setMode] = useState<"amount" | "percentage" | "shares">(
-    "percentage"
+    "percentage",
   );
   const [allocations, setAllocations] = useState<OperationSupportAllocation[]>(
-    []
+    [],
   );
   const [showSituation, setShowSituation] = useState(true);
   const [withdrawalMode, setWithdrawalMode] = useState<
@@ -76,22 +76,23 @@ const OperationAttributes = () => {
   useEffect(() => {
     if (!operation) return;
 
-    // garder l’entité complète (READ)
+    // Evite d’écraser si déjà même id
+    if (store.entity?.id === operation.id) return;
+
     store.setEntity(operation);
 
-    // form propre (EDIT) = DTO minimal
     const form: OperationForm = {
       contractId: operation.contractId,
       compartmentId: operation.compartmentId,
       type: operation.type,
       status: operation.status,
       operationDate: operation.operationDate,
-      amount: operation.amount,
+      amount: operation.amount ?? 0,
       currency: operation.currency,
-      withdrawalDetail: operation.withdrawalDetail ?? null,
-      arbitrageDetail: operation.arbitrageDetail ?? null,
-      advanceDetail: operation.advanceDetail ?? null,
-      paymentDetail: operation.paymentDetail ?? null,
+      withdrawalDetail: operation.withdrawalDetail ?? undefined,
+      arbitrageDetail: operation.arbitrageDetail ?? undefined,
+      advanceDetail: operation.advanceDetail ?? undefined,
+      paymentDetail: operation.paymentDetail ?? undefined,
       allocations: operation.allocations ?? [],
       createdDate: operation.createdDate,
       updatedDate: operation.updatedDate,
@@ -99,41 +100,58 @@ const OperationAttributes = () => {
     };
 
     store.setEntityForm(form);
+
     setAllocations(
       (operation.allocations ?? []).map((a) => ({
         ...a,
-        supportId: a.supportId || a.support?.id || 0, // ✅ toujours setter
-      }))
+        supportId: a.supportId || a.support?.id || 0,
+      })),
     );
-  }, [operation]); // 🔄 Synchroniser paymentDetail.amount avec amount, sans jamais écrire pendant le rendu
+  }, [operation]);
+
   useEffect(() => {
     store.setEntityForm((prev) => {
       if (!prev) return prev;
+      if (!prev.paymentDetail) return prev;
 
       const total = prev.amount ?? 0;
-      const current = prev.paymentDetail?.amount ?? 0;
+      const current = prev.paymentDetail.amount ?? 0;
 
       if (total === current) return prev;
 
       return {
         ...prev,
         paymentDetail: {
-          ...(prev.paymentDetail ?? {}),
+          ...prev.paymentDetail,
           amount: total,
         },
       };
     });
-  }, [store.entityForm?.amount]);
+  }, [entityForm.amount]);
 
   // 🔄 Synchroniser allocations locales → entityForm
   useEffect(() => {
-    store.setEntityForm((prev) => ({
-      ...prev,
-      allocations: allocations.map((a) => ({
+    store.setEntityForm((prev) => {
+      if (!prev) return prev;
+
+      const nextAllocations = allocations.map((a) => ({
         ...a,
-        supportId: a.supportId || a.support?.id || 0, // ✅ fallback
-      })),
-    }));
+        supportId: a.supportId || a.support?.id || 0,
+      }));
+
+      // Comparaison simple longueur pour éviter re-render inutile
+      if (
+        prev.allocations?.length === nextAllocations.length &&
+        JSON.stringify(prev.allocations) === JSON.stringify(nextAllocations)
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        allocations: nextAllocations,
+      };
+    });
   }, [allocations]);
 
   // Champs lecture seule
@@ -143,7 +161,7 @@ const OperationAttributes = () => {
           store.entity as Operation,
           {},
           contract ?? undefined,
-          store.entity.compartment
+          store.entity.compartment,
         )
       : [];
   };
@@ -168,7 +186,7 @@ const OperationAttributes = () => {
         onBelowMinChange: setHasBelowMin,
         withdrawalMode,
         setWithdrawalMode,
-      } // ✅ availableSupports
+      }, // ✅ availableSupports
     );
 
   // Callback après update réussi
@@ -219,7 +237,7 @@ const OperationAttributes = () => {
         onUpdateCallback={handleUpdateSuccess}
         customLabel={customLabel}
       />
-       </>
+    </>
   );
 };
 

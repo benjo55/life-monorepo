@@ -8,7 +8,6 @@ import {
   Th,
   Thead,
   Tr,
-  useColorModeValue,
 } from "@chakra-ui/react";
 import { OperationForm } from "../../datas/dataOperations";
 import Compartment from "../../entities/Compartment";
@@ -25,12 +24,13 @@ import {
 import CurrencyMenu from "../Commons/Basic/CurrencyMenu";
 import { FormProps } from "../Commons/interfaces";
 import ContractSituationView from "../Contracts/ContractSituationView";
-import OperationSupportsAllocator from "./OperationSupportsAllocator";
+import OperationSupportsAllocator from "./Allocators/OperationSupportsAllocator";
 import {
   formatEuro,
   formatNumberFr,
   formatShares,
 } from "../../functions/functions";
+import { PaymentAmountDisplay } from "./PaymentAmountDisplay";
 
 // ------------------ LECTURE ------------------
 export const generateOperationFieldsRead = (
@@ -38,7 +38,7 @@ export const generateOperationFieldsRead = (
   descriptions: Record<string, string> = {},
   contract?: Contract,
   compartment?: Compartment,
-  navigate?: (path: string) => void // ✅ injection optionnelle depuis le parent
+  navigate?: (path: string) => void, // ✅ injection optionnelle depuis le parent
 ): FormProps["fields"] => {
   // Pour navigation vers la fiche support
   const fields: FormProps["fields"] = [
@@ -110,15 +110,15 @@ export const generateOperationFieldsRead = (
   if (entity.allocations && entity.allocations.length > 0) {
     const totalAmount = entity.allocations.reduce(
       (s, a) => s + (a.amount ?? 0),
-      0
+      0,
     );
     const totalPct = entity.allocations.reduce(
       (s, a) => s + (a.percentage ?? 0),
-      0
+      0,
     );
     const totalParts = entity.allocations.reduce((s, a) => {
       const isPending = entity.status === "Pending";
-      const parts = isPending ? a.estimatedShares ?? 0 : a.shares ?? 0;
+      const parts = isPending ? (a.estimatedShares ?? 0) : (a.shares ?? 0);
 
       return s + parts;
     }, 0);
@@ -146,13 +146,13 @@ export const generateOperationFieldsRead = (
 
                 // Parts à afficher
                 const parts = isPending
-                  ? a.estimatedShares ?? 0
-                  : a.shares ?? 0;
+                  ? (a.estimatedShares ?? 0)
+                  : (a.shares ?? 0);
 
                 // VL à afficher
                 const navToDisplay = isPending
-                  ? a.estimatedNav ?? 0
-                  : a.navAtOperation ?? 0;
+                  ? (a.estimatedNav ?? 0)
+                  : (a.navAtOperation ?? 0);
 
                 return (
                   <Tr key={`${a.supportId}-${idx}`}>
@@ -170,7 +170,7 @@ export const generateOperationFieldsRead = (
                           // ✅ utilise navigate si injecté, sinon fallback
                           if (navigate) {
                             navigate(
-                              `/${ENDPOINTS.FINANCIALSUPPORTS}/${a.supportId}`
+                              `/${ENDPOINTS.FINANCIALSUPPORTS}/${a.supportId}`,
                             );
                           } else {
                             window.location.href = `/${ENDPOINTS.FINANCIALSUPPORTS}/${a.supportId}`;
@@ -187,7 +187,7 @@ export const generateOperationFieldsRead = (
                         <i>En attente</i>
                       ) : a.navDateAtOperation ? (
                         new Date(a.navDateAtOperation).toLocaleDateString(
-                          "fr-FR"
+                          "fr-FR",
                         )
                       ) : (
                         "-"
@@ -261,7 +261,7 @@ export const generateOperationFieldsRead = (
         label: "Fréquence",
         value: entity.withdrawalDetail?.frequency ?? "-",
         group: "📄 Rachat",
-      }
+      },
     );
   }
 
@@ -284,7 +284,7 @@ export const generateOperationFieldsRead = (
         label: "Pourcentage",
         value: entity.arbitrageDetail?.percentage,
         group: "📄 Arbitrage",
-      }
+      },
     );
   }
 
@@ -307,7 +307,7 @@ export const generateOperationFieldsRead = (
         label: "Échéance",
         value: entity.advanceDetail?.maturityDate,
         group: "📄 Avance",
-      }
+      },
     );
   }
 
@@ -334,7 +334,7 @@ export const generateOperationFieldsRead = (
         label: "Fréquence",
         value: entity.paymentDetail?.frequency ?? "-",
         group: "📄 Paiement",
-      }
+      },
     );
   }
 
@@ -375,20 +375,11 @@ export const generateOperationFieldsEdit = (
     hasExistingOps?: boolean;
     withdrawalMode: "bySupport" | "byCompartment" | "byPercentage";
     setWithdrawalMode: (
-      m: "bySupport" | "byCompartment" | "byPercentage"
+      m: "bySupport" | "byCompartment" | "byPercentage",
     ) => void;
-  }
+  },
 ): FormProps["fields"] => {
-  const {
-    mode,
-    setMode,
-    allocations,
-    setAllocations,
-    availableSupports = [],
-    onBelowMinChange,
-    withdrawalMode,
-    setWithdrawalMode,
-  } = logic ?? {
+  const { setAllocations } = logic ?? {
     mode: "percentage",
     setMode: () => {},
     allocations: [],
@@ -397,15 +388,6 @@ export const generateOperationFieldsEdit = (
     onBelowMinChange: undefined,
     withdrawalMode: "bySupport",
     setWithdrawalMode: () => {},
-  };
-
-  const onCompartmentChange = (compartmentId: number | null) => {
-    if (!setEntityForm) return;
-
-    setEntityForm({
-      ...entityForm,
-      compartmentId,
-    });
   };
 
   const typeMap: Record<string, string> = {
@@ -478,7 +460,7 @@ export const generateOperationFieldsEdit = (
             item.person
               ? ` (${item.person.firstName} ${item.person.lastName})`
               : ""
-          }`
+          }`,
         );
       },
       renderTypeahead: (item: Contract) => (
@@ -512,7 +494,7 @@ export const generateOperationFieldsEdit = (
               entityForm.compartmentId !== undefined
                 ? String(entityForm.compartmentId)
                 : String(
-                    contract.compartments.find((c) => c.isDefault)?.id ?? 0
+                    contract.compartments.find((c) => c.isDefault)?.id ?? 0,
                   ),
             description: descriptions["CompartmentId"],
             group: "📂 Compartiment",
@@ -608,32 +590,15 @@ export const generateOperationFieldsEdit = (
       id: "allocations",
       label: "Répartition supports",
       type: "react",
-      value: (() => {
-        return (
-          <OperationSupportsAllocator
-            mode={mode}
-            setMode={setMode}
-            allocations={allocations}
-            setAllocations={setAllocations}
-            operationAmount={entityForm.amount ?? 0}
-            availableSupports={availableSupports}
-            operationType={entityForm.type}
-            contractCurrentValue={contract?.currentValue ?? 0}
-            allowNewSupports={
-              entityForm.type === "InitialPayment" ||
-              entityForm.type === "ScheduledPayment" ||
-              entityForm.type === "FreePayment"
-            }
-            contract={contract}
-            onBelowMinChange={onBelowMinChange}
-            withdrawalMode={withdrawalMode}
-            setWithdrawalMode={setWithdrawalMode}
-            onCompartmentChange={onCompartmentChange}
-          />
-        );
-      })(),
+      value: contract ? (
+        <OperationSupportsAllocator
+          operationType={entityForm.type}
+          contract={contract}
+          onAllocationsChange={setAllocations}
+        />
+      ) : null,
       group: "💰 Supports",
-    }
+    },
   );
 
   // --- Détails Retraits ---
@@ -657,7 +622,7 @@ export const generateOperationFieldsEdit = (
         value: entityForm.withdrawalDetail?.isScheduled,
         readonly: true,
         group: "📄 Détail rachat",
-      }
+      },
     );
 
     if (entityForm.type === "ScheduledWithdrawal") {
@@ -676,7 +641,7 @@ export const generateOperationFieldsEdit = (
           value: entityForm.withdrawalDetail?.frequency,
           items: frequencyOptions,
           group: "📄 Détail rachat",
-        }
+        },
       );
     }
   }
@@ -704,7 +669,7 @@ export const generateOperationFieldsEdit = (
         type: "number",
         value: entityForm.arbitrageDetail?.percentage,
         group: "📄 Détail arbitrage",
-      }
+      },
     );
   }
 
@@ -731,25 +696,17 @@ export const generateOperationFieldsEdit = (
         type: "datetime-local",
         value: entityForm.advanceDetail?.maturityDate,
         group: "📄 Détail avance",
-      }
+      },
     );
   }
 
+  // --- Paiements ---
   // --- Paiements ---
   if (
     entityForm.type === "InitialPayment" ||
     entityForm.type === "ScheduledPayment" ||
     entityForm.type === "FreePayment"
   ) {
-    if (!entityForm.paymentDetail && setEntityForm) {
-      setEntityForm({
-        ...entityForm,
-        paymentDetail: {
-          paymentMethod: "Virement", // valeur par défaut
-          amount: entityForm.amount ?? 0,
-        },
-      });
-    }
     fields.push(
       {
         id: "paymentDetail.paymentMethod",
@@ -769,7 +726,6 @@ export const generateOperationFieldsEdit = (
               paymentDetail: {
                 ...(entityForm.paymentDetail ?? {}),
                 paymentMethod: val,
-                amount: entityForm.amount ?? 0, // ✅ synchronisation auto
               },
             });
           }
@@ -781,41 +737,13 @@ export const generateOperationFieldsEdit = (
         label: "Montant payé",
         type: "react",
         value: (
-          <Box
-            borderWidth="1px"
-            borderRadius="md"
-            px={3}
-            py={1}
-            bg={useColorModeValue("gray.50", "gray.700")}
-            color={useColorModeValue("gray.800", "gray.100")}
-            fontWeight="bold"
-            textAlign="right"
-            w="150px"
-          >
-            {(() => {
-              const amount = entityForm.amount ?? 0;
-              // ✅ met à jour paymentDetail.amount à chaque rendu
-              // if (
-              //   setEntityForm &&
-              //   (entityForm.paymentDetail?.amount ?? 0) !== amount
-              // ) {
-              //   setEntityForm({
-              //     ...entityForm,
-              //     paymentDetail: {
-              //       ...(entityForm.paymentDetail ?? {}),
-              //       amount, // copie dans le détail
-              //     },
-              //   });
-              // }
-              return amount.toLocaleString("fr-FR", {
-                style: "currency",
-                currency: entityForm.currency || "EUR",
-              });
-            })()}
-          </Box>
+          <PaymentAmountDisplay
+            amount={entityForm.amount ?? 0}
+            currency={entityForm.currency || "EUR"}
+          />
         ),
         group: "📄 Détail paiement",
-      }
+      },
     );
   }
 

@@ -31,42 +31,80 @@ export const formatOperationEntity = (
 ): Operation => {
   const now = new Date();
 
-  // ----------------------------------------------------
-  // 🔹 Withdrawal (uniquement pour les rachats)
-  // ----------------------------------------------------
-  const withdrawal: WithdrawalDetailDto | undefined =
-    form.type === "PartialWithdrawal" ||
-    form.type === "TotalWithdrawal" ||
-    form.type === "ScheduledWithdrawal"
-      ? (withOptionalId({
-          ...form.withdrawalDetail,
-          operationId: id,
-          grossAmount: form.withdrawalDetail?.grossAmount ?? 0,
-          isScheduled: form.withdrawalDetail?.isScheduled ?? false,
-          frequency: form.withdrawalDetail?.frequency ?? null,
-          startDate: form.withdrawalDetail?.startDate ?? null,
-        }) as WithdrawalDetailDto)
-      : undefined;
+  // ================= VALIDATION MINIMALE =================
+  if (!form.contractId || form.contractId <= 0) {
+    throw new Error("Operation must have a valid contractId.");
+  }
 
-  // ----------------------------------------------------
-  // 🔹 Payment (uniquement pour les versements)
-  // ----------------------------------------------------
-  const payment: PaymentDetailDto | undefined =
+  if (!form.type) {
+    throw new Error("Operation type is required.");
+  }
+
+  // ================= TYPE FLAGS =================
+  const isPayment =
     form.type === "InitialPayment" ||
     form.type === "FreePayment" ||
-    form.type === "ScheduledPayment"
-      ? (withOptionalId({
-          ...form.paymentDetail,
-          operationId: id,
-          amount: form.paymentDetail?.amount ?? 0,
-          frequency: form.paymentDetail?.frequency ?? null,
-          startDate: form.paymentDetail?.startDate ?? null,
-        }) as PaymentDetailDto)
-      : undefined;
+    form.type === "ScheduledPayment";
 
-  // ----------------------------------------------------
-  // 🔹 Arbitrage
-  // ----------------------------------------------------
+  const isWithdrawal =
+    form.type === "PartialWithdrawal" ||
+    form.type === "TotalWithdrawal" ||
+    form.type === "ScheduledWithdrawal";
+
+  // ================= ALLOCATIONS =================
+  const allocations: OperationSupportAllocation[] = (form.allocations || [])
+    .filter((a) => (a.amount ?? 0) > 0)
+    .map((a) =>
+      withOptionalId({
+        id: a.id,
+        operationId: id,
+        supportId:
+          a.supportId && a.supportId > 0
+            ? a.supportId
+            : a.support?.id ?? 0,
+        amount: Math.abs(a.amount ?? 0),
+        percentage: a.percentage ?? undefined,
+        navAtOperation: a.navAtOperation ?? undefined,
+        navDateAtOperation: a.navDateAtOperation ?? undefined,
+      }) as OperationSupportAllocation
+    );
+
+  // ================= MONTANT GLOBAL =================
+  let totalAmount = 0;
+
+  if (allocations.length > 0) {
+    totalAmount = allocations.reduce(
+      (sum, a) => sum + (a.amount ?? 0),
+      0
+    );
+  } else {
+    totalAmount = form.amount ?? 0;
+  }
+
+  // ================= PAYMENT =================
+  const payment: PaymentDetailDto | undefined = isPayment
+    ? (withOptionalId({
+        ...form.paymentDetail,
+        operationId: id,
+        amount: totalAmount, // 🔐 toujours cohérent
+        frequency: form.paymentDetail?.frequency ?? null,
+        startDate: form.paymentDetail?.startDate ?? null,
+      }) as PaymentDetailDto)
+    : undefined;
+
+  // ================= WITHDRAWAL =================
+  const withdrawal: WithdrawalDetailDto | undefined = isWithdrawal
+    ? (withOptionalId({
+        ...form.withdrawalDetail,
+        operationId: id,
+        grossAmount: totalAmount,
+        isScheduled: form.withdrawalDetail?.isScheduled ?? false,
+        frequency: form.withdrawalDetail?.frequency ?? null,
+        startDate: form.withdrawalDetail?.startDate ?? null,
+      }) as WithdrawalDetailDto)
+    : undefined;
+
+  // ================= ARBITRAGE =================
   const arbitrage: ArbitrageDetailDto | undefined =
     form.type === "Arbitrage"
       ? (withOptionalId({
@@ -75,9 +113,7 @@ export const formatOperationEntity = (
         }) as ArbitrageDetailDto)
       : undefined;
 
-  // ----------------------------------------------------
-  // 🔹 Advance
-  // ----------------------------------------------------
+  // ================= ADVANCE =================
   const advance: AdvanceDetailDto | undefined =
     form.type === "Advance"
       ? (withOptionalId({
@@ -86,40 +122,7 @@ export const formatOperationEntity = (
         }) as AdvanceDetailDto)
       : undefined;
 
-  // ----------------------------------------------------
-  // 🔹 Allocations (filtrage + mappage)
-  // ----------------------------------------------------
-  const allocations: OperationSupportAllocation[] = (form.allocations || [])
-    // 🚫 On ignore les lignes vides (ni montant ni pourcentage)
-    .filter((a) => (a.amount ?? 0) > 0 || (a.percentage ?? 0) > 0)
-    .map(
-      (a) =>
-        withOptionalId({
-          id: a.id,
-          operationId: id,
-          supportId:
-            a.supportId && a.supportId > 0
-              ? a.supportId
-              : a.support?.id ?? a.support?.supportId ?? 0,
-          amount: Math.abs(a.amount ?? 0), // ✅ toujours positif
-          percentage: a.percentage ?? undefined,
-          navAtOperation: a.navAtOperation ?? undefined,
-          navDateAtOperation: a.navDateAtOperation ?? undefined,
-          support: a.support ?? undefined, // utile côté front
-        }) as OperationSupportAllocation
-    );
-
-  // ----------------------------------------------------
-  // 🔹 Calcul automatique du montant global
-  // ----------------------------------------------------
-  const totalAmount =
-    allocations.reduce((sum, a) => sum + (a.amount ?? 0), 0) ||
-    form.amount ||
-    0;
-
-  // ----------------------------------------------------
-  // 🔹 Construction finale de l'opération
-  // ----------------------------------------------------
+  // ================= FINAL OBJECT =================
   return {
     id,
     contractId: form.contractId,
@@ -131,7 +134,7 @@ export const formatOperationEntity = (
     type: form.type,
     status: form.status || "Pending",
     operationDate: form.operationDate,
-    amount: totalAmount, // ✅ cohérent avec les allocations
+    amount: totalAmount, // 🔐 unique source de vérité
     currency: form.currency,
 
     withdrawalDetail: withdrawal,
@@ -143,6 +146,6 @@ export const formatOperationEntity = (
 
     createdDate: form.createdDate ?? now,
     updatedDate: now,
-    locked: form.locked,
+    locked: form.locked ?? false,
   };
 };

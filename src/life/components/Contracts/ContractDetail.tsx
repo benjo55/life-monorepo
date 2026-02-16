@@ -126,9 +126,10 @@ const ContractDetail = () => {
             <Box mt={6}>
               <ContractOperationsSituation
                 contractId={contract.id}
-                currentValue={contract.currentValue ?? 0}
-                totalPayments={contract.totalPayments ?? 0}
-                totalWithdrawals={contract.totalWithdrawals ?? 0}
+                paidExecuted={contract.paidExecuted ?? 0}
+                paidPending={contract.paidPending ?? 0}
+                withdrawnExecuted={contract.withdrawnExecuted ?? 0}
+                withdrawnPending={contract.withdrawnPending ?? 0}
                 performancePercent={contract.performancePercent ?? 0}
                 netInvested={contract.netInvested ?? 0}
                 initialPremium={contract.initialPremium ?? 0}

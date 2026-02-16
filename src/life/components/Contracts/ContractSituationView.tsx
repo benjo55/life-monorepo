@@ -39,6 +39,7 @@ import {
   Tr,
   useColorModeValue,
   useDisclosure,
+  Divider,
 } from "@chakra-ui/react";
 
 import { useState } from "react";
@@ -52,6 +53,7 @@ import { formatEuro, formatShares } from "../../functions/functions";
 import useEntities from "../../hooks/useEntities";
 import { ENDPOINTS, Action } from "../../services/constants";
 import ContractFinancialStats from "./ContractFinancialStats";
+import { dateFrench } from "../../../common/functions/functions";
 
 // ---------------------------------------------------------
 // PROPS
@@ -73,7 +75,7 @@ const ContractSituationView: React.FC<Props> = ({
   const [openIndexes, setOpenIndexes] = useState<number[]>([]);
   const [selectedSupport, setSelectedSupport] = useState<any>(null);
   const [selectedCompartment, setSelectedCompartment] = useState<number | null>(
-    null
+    null,
   );
   const [availableCompartments, setAvailableCompartments] = useState<any[]>([]);
 
@@ -112,7 +114,7 @@ const ContractSituationView: React.FC<Props> = ({
         pru: h.pru,
         performancePercent: h.performancePercent,
       },
-    ])
+    ]),
   );
 
   // ---------------------------------------------------------
@@ -133,7 +135,7 @@ const ContractSituationView: React.FC<Props> = ({
   // 🔹 Supports à plat (FSA toutes compartments confondues)
   // ---------------------------------------------------------
   const flatSupports = (contract.compartments ?? []).flatMap(
-    (c) => c.supports ?? []
+    (c) => c.supports ?? [],
   );
 
   const colorMap: Record<string, string> = {};
@@ -146,31 +148,34 @@ const ContractSituationView: React.FC<Props> = ({
   // 🔹 Consolidation via FSA
   // ---------------------------------------------------------
   const consolidatedSupports = Object.values(
-    flatSupports.reduce((acc, s) => {
-      const key =
-        consolidateBy === "isin"
-          ? s.support?.isin ?? `#${s.supportId}`
-          : `#${s.supportId}`;
+    flatSupports.reduce(
+      (acc, s) => {
+        const key =
+          consolidateBy === "isin"
+            ? (s.support?.isin ?? `#${s.supportId}`)
+            : `#${s.supportId}`;
 
-      if (!acc[key]) {
-        acc[key] = {
-          ...s,
-          currentShares: s.currentShares ?? 0,
-          currentAmount: s.currentAmount ?? 0,
-          investedAmount: s.investedAmount ?? 0,
-        };
-      } else {
-        acc[key].currentShares += s.currentShares ?? 0;
-        acc[key].currentAmount += s.currentAmount ?? 0;
-        acc[key].investedAmount += s.investedAmount ?? 0;
-      }
-      return acc;
-    }, {} as Record<string, any>)
+        if (!acc[key]) {
+          acc[key] = {
+            ...s,
+            currentShares: s.currentShares ?? 0,
+            currentAmount: s.currentAmount ?? 0,
+            investedAmount: s.investedAmount ?? 0,
+          };
+        } else {
+          acc[key].currentShares += s.currentShares ?? 0;
+          acc[key].currentAmount += s.currentAmount ?? 0;
+          acc[key].investedAmount += s.investedAmount ?? 0;
+        }
+        return acc;
+      },
+      {} as Record<string, any>,
+    ),
   );
 
   const totalConsolidatedAmount = consolidatedSupports.reduce(
     (sum, s) => sum + (s.currentAmount ?? 0),
-    0
+    0,
   );
 
   // ---------------------------------------------------------
@@ -178,7 +183,7 @@ const ContractSituationView: React.FC<Props> = ({
   // ---------------------------------------------------------
   const renderSupportsTable = (supports: typeof flatSupports) => {
     const sorted = [...supports].sort((a, b) =>
-      (a.support?.isin ?? "").localeCompare(b.support?.isin ?? "")
+      (a.support?.isin ?? "").localeCompare(b.support?.isin ?? ""),
     );
 
     const isConsolidated = supports === consolidatedSupports;
@@ -192,17 +197,17 @@ const ContractSituationView: React.FC<Props> = ({
 
     const totalParts = sorted.reduce(
       (sum, s) => sum + (s.currentShares ?? 0),
-      0
+      0,
     );
 
     const totalInvested = sorted.reduce(
       (sum, s) => sum + (s.investedAmount ?? 0),
-      0
+      0,
     );
 
     const totalCurrent = sorted.reduce(
       (sum, s) => sum + (s.currentAmount ?? 0),
-      0
+      0,
     );
 
     return (
@@ -210,19 +215,20 @@ const ContractSituationView: React.FC<Props> = ({
         <Thead>
           <Tr>
             <Th>ISIN</Th>
+            <Th>Libellé</Th>
             <Th isNumeric>VL (€)</Th>
-            <Th isNumeric>PRU (€)</Th>
+            <Th isNumeric>Prix Revient (€)</Th>
             <Th isNumeric>Perf. (%)</Th>
             <Th isNumeric>Parts</Th>
             <Th isNumeric>Investi (€)</Th>
-            <Th isNumeric>Montant (€)</Th>
-            <Th>Libellé</Th>
+            <Th isNumeric>Valeur latente (€)</Th>
           </Tr>
         </Thead>
 
         <Tbody>
           {sorted.map((s, idx) => {
             const vl = s.support?.lastValuationAmount ?? 0;
+            const dateVL = s.support?.lastValuationDate;
             const pru = holdings[s.supportId]?.pru ?? 0;
             const perf = holdings[s.supportId]?.performancePercent ?? 0;
             const perfColor = perf > 0 ? "green" : perf < 0 ? "red" : "gray";
@@ -254,7 +260,18 @@ const ContractSituationView: React.FC<Props> = ({
             return (
               <Tr key={idx}>
                 <Td>{isin}</Td>
-                <Td isNumeric>{formatEuro(vl)}</Td>
+                <Td>{s.support?.label}</Td>
+                <Td isNumeric>
+                  <Box textAlign="right">
+                    <Text fontWeight="medium">{formatEuro(vl)}</Text>
+                    {dateVL && (
+                      <Text fontSize="xs" color="gray.500">
+                        {dateFrench(dateVL)}
+                      </Text>
+                    )}
+                  </Box>
+                </Td>
+
                 <Td isNumeric>{formatEuro(pru)}</Td>
 
                 <Td isNumeric>
@@ -292,18 +309,15 @@ const ContractSituationView: React.FC<Props> = ({
                     {formatEuro(s.currentAmount ?? 0)}
                   </Box>
                 </Td>
-
-                <Td>{s.support?.label}</Td>
               </Tr>
             );
           })}
 
           <Tr fontWeight="bold">
-            <Td colSpan={4}>TOTAL</Td>
+            <Td colSpan={5}>TOTAL</Td>
             <Td isNumeric>{formatShares(totalParts)}</Td>
             <Td isNumeric>{formatEuro(totalInvested)}</Td>
             <Td isNumeric>{formatEuro(totalCurrent)}</Td>
-            <Td>-</Td>
           </Tr>
         </Tbody>
       </Table>
@@ -319,7 +333,7 @@ const ContractSituationView: React.FC<Props> = ({
     if (!fsa) return;
 
     const comps = contract.compartments.filter((c) =>
-      (c.supports ?? []).some((x) => x.supportId === supportId)
+      (c.supports ?? []).some((x) => x.supportId === supportId),
     );
 
     if (comps.length <= 1) {
@@ -379,12 +393,12 @@ const ContractSituationView: React.FC<Props> = ({
 
     const invested = supports.reduce(
       (sum, s) => sum + (s.investedAmount ?? 0),
-      0
+      0,
     );
 
     const current = supports.reduce(
       (sum, s) => sum + (s.currentAmount ?? 0),
-      0
+      0,
     );
 
     const performance = current - invested;
@@ -422,7 +436,7 @@ const ContractSituationView: React.FC<Props> = ({
             {invested > 0 && (
               <ChakraTooltip
                 label={`Performance du compartiment : valeur actuelle (${formatEuro(
-                  current
+                  current,
                 )}) − montant investi (${formatEuro(invested)})`}
                 placement="top"
                 hasArrow
@@ -458,7 +472,11 @@ const ContractSituationView: React.FC<Props> = ({
         <ContractFinancialStats
           initialPremium={contract.initialPremium}
           totalPayments={contract.totalPayments}
+          paidExecuted={contract.paidExecuted}
+          paidPending={contract.paidPending}
           totalWithdrawals={contract.totalWithdrawals}
+          withdrawnExecuted={contract.withdrawnExecuted}
+          withdrawnPending={contract.withdrawnPending}
           netInvested={contract.netInvested}
           currentValue={contract.currentValue}
           performancePercent={contract.performancePercent}
@@ -471,6 +489,17 @@ const ContractSituationView: React.FC<Props> = ({
           <Text>Chargement PRU...</Text>
         </HStack>
       )}
+
+      {/* 🔹 Liste consolidée */}
+      <Box mt={4}>
+        <Heading as="h5" size="sm" mb={2} color={headingColor}>
+          📄 Répartition consolidée sur les supports financiers
+        </Heading>
+
+        {renderSupportsTable(consolidatedSupports)}
+      </Box>
+
+      <Divider my={8} />
 
       {openIndexes.length > 0}
 
@@ -505,15 +534,6 @@ const ContractSituationView: React.FC<Props> = ({
             </AccordionItem>
           ))}
         </Accordion>
-      </Box>
-
-      {/* 🔹 Liste consolidée */}
-      <Box mt={4}>
-        <Heading as="h5" size="sm" mb={2} color={headingColor}>
-          📄 Liste consolidée des supports
-        </Heading>
-
-        {renderSupportsTable(consolidatedSupports)}
       </Box>
 
       {/* 🔹 Camembert */}
@@ -643,7 +663,7 @@ const ContractSituationView: React.FC<Props> = ({
               isDisabled={!selectedCompartment}
               onClick={() => {
                 const comp = availableCompartments.find(
-                  (c) => c.id === selectedCompartment
+                  (c) => c.id === selectedCompartment,
                 );
                 if (selectedSupport && comp) {
                   createOperation(selectedSupport, comp);

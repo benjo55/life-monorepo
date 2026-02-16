@@ -27,7 +27,12 @@ export default interface Contract {
 
   initialPremium: number;
 
+  paidExecuted?: number; // Versements exécutés
+  paidPending?: number; // Versements en attente
   totalPayments?: number; // Versements cumulés
+
+  withdrawnExecuted?: number; // Retraits exécutés
+  withdrawnPending?: number; // Retraits en attente
   totalWithdrawals?: number; // Retraits cumulés
   netInvested?: number; // Net investi (versements - retraits)
   totalFees?: number; // Frais cumulés

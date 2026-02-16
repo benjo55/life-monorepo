@@ -1,4 +1,3 @@
-
 import FinancialSupport from "./FinancialSupport";
 
 export interface OperationSupportAllocation {
@@ -12,6 +11,15 @@ export interface OperationSupportAllocation {
   navAtOperation?: number | null;
   navDateAtOperation?: Date | null;
   estimatedNav?: number | null;
+
+  compartmentId?: number;
+  compartment?: {
+    id: number;
+    label: string;
+  };
+
+  pru?: number | null;
+  performance?: number | null;
 
   // 🔹 On garde l'objet complet pour l'UI
   support?: FinancialSupport;

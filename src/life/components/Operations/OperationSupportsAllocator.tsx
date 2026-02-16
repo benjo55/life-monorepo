@@ -16,7 +16,7 @@ import {
   Tr,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Cell,
   Legend,
@@ -34,11 +34,7 @@ import SupportWithHoldings from "../../entities/SupportWithHoldings";
 import { baseLife, EXTENDED_ENDPOINTS } from "../../services/constants";
 import Typeahead from "../Commons/Basic/Typeahead";
 import useEntities from "../../hooks/useEntities";
-import {
-  formatEuro,
-  formatShares,
-  formatNumberFr,
-} from "../../functions/functions";
+import { formatEuro, formatShares } from "../../functions/functions";
 
 interface Props {
   mode: "amount" | "percentage" | "shares";
@@ -54,7 +50,7 @@ interface Props {
   onBelowMinChange?: (hasBelowMin: boolean) => void;
   withdrawalMode: "bySupport" | "byCompartment" | "byPercentage";
   setWithdrawalMode: (
-    m: "bySupport" | "byCompartment" | "byPercentage"
+    m: "bySupport" | "byCompartment" | "byPercentage",
   ) => void;
   onCompartmentChange?: (compartmentId: number | null) => void;
 }
@@ -72,6 +68,33 @@ interface SupportHolding {
 }
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#9933FF"];
+
+const mapSupportWithHoldingsToAllocation = (
+  s: any,
+): OperationSupportAllocation => {
+  return {
+    supportId: s.supportId,
+    support: {
+      id: s.supportId,
+      isin: s.isin,
+      label: s.label,
+      lastValuationAmount: s.vl,
+      lastValuationDate: s.dateVL,
+    } as FinancialSupport,
+    percentage: 0,
+    amount: 0,
+    currentShares: s.currentShares ?? 0,
+    currentAmount: s.currentAmount ?? 0,
+    navAtOperation: s.vl ?? null,
+    navDateAtOperation: s.dateVL ? new Date(s.dateVL) : null,
+  } as OperationSupportAllocation;
+};
+
+const hasUserInput = (allocs: OperationSupportAllocation[]) =>
+  allocs.some(
+    (a) =>
+      (a.amount ?? 0) > 0 || (a.percentage ?? 0) > 0 || (a.shares ?? 0) > 0,
+  );
 
 const OperationSupportsAllocator = ({
   mode,
@@ -95,6 +118,18 @@ const OperationSupportsAllocator = ({
   >(null);
   const [globalPercentage, setGlobalPercentage] = useState<number>(0);
 
+  const isWithdrawal = useMemo(
+    () =>
+      ["PartialWithdrawal", "ScheduledWithdrawal", "TotalWithdrawal"].includes(
+        operationType,
+      ),
+    [operationType],
+  );
+  const sign = isWithdrawal ? -1 : 1;
+
+  const bgBox = useColorModeValue("gray.50", "gray.800");
+  const borderBox = useColorModeValue("gray.200", "gray.600");
+
   const { data: compartmentSupports } = useEntities<SupportWithHoldings>({
     endpoint: `/contracts/${contract?.id}/available-supports`,
     enabled:
@@ -109,33 +144,48 @@ const OperationSupportsAllocator = ({
     ],
   });
 
-  const isWithdrawal = [
-    "PartialWithdrawal",
-    "ScheduledWithdrawal",
-    "TotalWithdrawal",
-  ].includes(operationType);
-  const sign = isWithdrawal ? -1 : 1;
+  // ------------------------------------------------------------
+  // ✅ INIT VERSEMENT : pré-remplir les supports existants (avant)
+  // ------------------------------------------------------------
+  useEffect(() => {
+    if (isWithdrawal) return;
+    if (!availableSupports?.length) return;
 
-  const bgBox = useColorModeValue("gray.50", "gray.800");
-  const borderBox = useColorModeValue("gray.200", "gray.600");
+    // si l'utilisateur a déjà saisi → ne pas écraser
+    if (allocations.length > 0 && hasUserInput(allocations)) return;
 
+    // on veut voir "Avant" réel : currentShares/currentAmount viennent de availableSupports
+    const updated = availableSupports.map(mapSupportWithHoldingsToAllocation);
+    setAllocations(updated);
+  }, [isWithdrawal, availableSupports]); // volontairement pas allocations/setAllocations pour éviter boucle
+
+  // ------------------------------------------------------------
+  // ✅ INIT RACHAT bySupport : ton merge (mais sans reset user)
+  // ------------------------------------------------------------
   useEffect(() => {
     if (!isWithdrawal) return;
     if (withdrawalMode !== "bySupport") return;
-    if (!availableSupports || availableSupports.length === 0) return;
+    if (!availableSupports?.length) return;
 
-    const holdingsFromApi: SupportHolding[] = (availableSupports ?? []).map(
+    // si l'utilisateur a déjà saisi → ne pas écraser
+    if (allocations.length > 0 && hasUserInput(allocations)) return;
+
+    const holdingsFromApi: SupportHolding[] = availableSupports.map(
       (s: any) => ({
-        supportId: s.supportId ?? s.id ?? s.support?.id ?? 0,
-        support: s.support ?? s,
+        supportId: s.supportId,
+        support: {
+          id: s.supportId,
+          isin: s.isin,
+          label: s.label,
+          lastValuationAmount: s.vl,
+          lastValuationDate: s.dateVL,
+        } as FinancialSupport,
         currentShares: s.currentShares ?? 0,
         currentAmount: s.currentAmount ?? 0,
         compartmentId: s.compartmentId ?? null,
-        navAtOperation: s.support?.lastValuationAmount ?? null,
-        navDateAtOperation: s.support?.lastValuationDate
-          ? new Date(s.support.lastValuationDate)
-          : new Date(),
-      })
+        navAtOperation: s.vl ?? 0,
+        navDateAtOperation: s.dateVL ? new Date(s.dateVL) : null,
+      }),
     );
 
     const supportsFromContract: SupportHolding[] =
@@ -146,16 +196,16 @@ const OperationSupportsAllocator = ({
           currentShares: s.currentShares ?? 0,
           currentAmount: s.currentAmount ?? 0,
           compartmentId: c.id,
-          navAtOperation: s.support?.lastValuationAmount ?? null,
+          navAtOperation: s.support?.lastValuationAmount ?? 0,
           navDateAtOperation: s.support?.lastValuationDate
             ? new Date(s.support.lastValuationDate)
-            : new Date(),
-        }))
+            : null,
+        })),
       ) ?? [];
 
     const availableIds = new Set(holdingsFromApi.map((h) => h.supportId));
     const filteredSupportsFromContract = supportsFromContract.filter(
-      (s) => !availableIds.has(s.supportId)
+      (s) => !availableIds.has(s.supportId),
     );
 
     const mergedMap = new Map<number, SupportHolding>();
@@ -183,77 +233,37 @@ const OperationSupportsAllocator = ({
 
     const mergedHoldings = Array.from(mergedMap.values());
 
-    const updated = mergedHoldings.map((h) => {
-      const existing = allocations.find((a) => a.supportId === h.supportId);
-      return {
-        ...existing,
-        supportId: h.supportId,
-        support: h.support,
-        currentShares: h.currentShares ?? 0,
-        currentAmount: h.currentAmount ?? 0,
-        navAtOperation: h.navAtOperation,
-        navDateAtOperation: h.navDateAtOperation,
-        percentage: existing?.percentage ?? 0,
-        amount: existing?.amount ?? 0,
-      } as OperationSupportAllocation;
-    });
+    const updated = mergedHoldings.map((h) => ({
+      supportId: h.supportId,
+      support: h.support,
+      currentShares: h.currentShares ?? 0,
+      currentAmount: h.currentAmount ?? 0,
+      navAtOperation: h.navAtOperation,
+      navDateAtOperation: h.navDateAtOperation,
+      percentage: 0,
+      amount: 0,
+    })) as OperationSupportAllocation[];
 
     setAllocations(updated);
-  }, [availableSupports, contract, withdrawalMode, isWithdrawal]);
+  }, [isWithdrawal, withdrawalMode, availableSupports, contract]); // volontairement pas allocations
 
-  const handleAddSupport = () => {
-    if (!newSupport) return;
-    const supportId = newSupport.id;
-    if (!supportId) return;
-    const exists = allocations.some((a) => a.supportId === supportId);
-    if (exists) return;
-
-    setAllocations([
-      ...allocations,
-      {
-        supportId,
-        support: newSupport,
-        percentage: 0,
-        amount: 0,
-        navAtOperation: newSupport.lastValuationAmount ?? null,
-        navDateAtOperation: newSupport.lastValuationDate
-          ? new Date(newSupport.lastValuationDate)
-          : new Date(),
-      } as OperationSupportAllocation,
-    ]);
-    setNewSupport(null);
-  };
-  const handleRemoveSupport = (index: number) => {
-    setAllocations(allocations.filter((_, i) => i !== index));
-  };
-
+  // ------------------------------------------------------------
+  // ✅ INIT RACHAT byCompartment
+  // ------------------------------------------------------------
   useEffect(() => {
     if (withdrawalMode !== "byCompartment") return;
-    if (!compartmentSupports) return;
+    if (!compartmentSupports?.length) return;
 
-    const updated = compartmentSupports.map(
-      (s) =>
-        ({
-          supportId: s.supportId,
-          support: {
-            id: s.supportId,
-            label: s.label,
-            isin: s.isin,
-            lastValuationAmount: s.vl,
-            lastValuationDate: s.dateVL,
-          } as unknown as FinancialSupport,
-          percentage: 0,
-          amount: 0,
-          navAtOperation: s.vl,
-          navDateAtOperation: s.dateVL ? new Date(s.dateVL) : new Date(),
-          currentShares: s.currentShares,
-          currentAmount: s.currentAmount,
-        } as OperationSupportAllocation)
-    );
+    // si l'utilisateur a déjà saisi → ne pas écraser
+    if (allocations.length > 0 && hasUserInput(allocations)) return;
 
+    const updated = compartmentSupports.map(mapSupportWithHoldingsToAllocation);
     setAllocations(updated);
-  }, [compartmentSupports, withdrawalMode]);
+  }, [withdrawalMode, compartmentSupports]);
 
+  // ------------------------------------------------------------
+  // ✅ INIT RACHAT byPercentage
+  // ------------------------------------------------------------
   useEffect(() => {
     if (withdrawalMode !== "byPercentage") return;
     const amount = (globalPercentage / 100) * contractCurrentValue;
@@ -264,7 +274,34 @@ const OperationSupportsAllocator = ({
         amount,
       } as OperationSupportAllocation,
     ]);
-  }, [withdrawalMode, globalPercentage, contractCurrentValue]);
+  }, [withdrawalMode, globalPercentage, contractCurrentValue, setAllocations]);
+
+  const handleAddSupport = useCallback(() => {
+    if (!newSupport?.id) return;
+    if (allocations.some((a) => a.supportId === newSupport.id)) return;
+
+    setAllocations([
+      ...allocations,
+      {
+        supportId: newSupport.id,
+        support: newSupport,
+        percentage: 0,
+        amount: 0,
+        navAtOperation: newSupport.lastValuationAmount ?? null,
+        navDateAtOperation: newSupport.lastValuationDate
+          ? new Date(newSupport.lastValuationDate)
+          : new Date(),
+      } as OperationSupportAllocation,
+    ]);
+    setNewSupport(null);
+  }, [newSupport, allocations, setAllocations]);
+
+  const handleRemoveSupport = useCallback(
+    (index: number) => {
+      setAllocations(allocations.filter((_, i) => i !== index));
+    },
+    [allocations, setAllocations],
+  );
 
   const enrichedAllocations = useMemo(() => {
     return allocations.map((a) => {
@@ -275,31 +312,30 @@ const OperationSupportsAllocator = ({
         mode === "percentage"
           ? (pct / 100) * operationAmount
           : mode === "shares"
-          ? (a.shares ?? 0) * nav
-          : a.amount ?? 0;
+            ? (a.shares ?? 0) * nav
+            : (a.amount ?? 0);
 
       const shares =
         mode === "shares"
           ? Number((a.shares ?? 0).toFixed(4))
           : nav > 0
-          ? Number((calcAmount / nav).toFixed(4))
-          : 0;
+            ? Number((calcAmount / nav).toFixed(4))
+            : 0;
 
       const beforeShares = a.currentShares ?? 0;
-      const afterShares = beforeShares + sign * shares;
-
       const beforeAmount = a.currentAmount ?? 0;
+
+      const afterShares = beforeShares + sign * shares;
       const afterAmount = beforeAmount + sign * calcAmount;
 
-      const belowMin =
-        isWithdrawal && (a.calculatedAmount ?? 0) > 0 && afterAmount < 50;
+      const belowMin = isWithdrawal && calcAmount > 0 && afterAmount < 50;
 
       return {
         ...a,
         navAtOperation: nav,
         beforeShares,
-        afterShares,
         beforeAmount,
+        afterShares,
         afterAmount,
         calculatedAmount: calcAmount,
         nbParts: shares,
@@ -308,23 +344,14 @@ const OperationSupportsAllocator = ({
     });
   }, [allocations, mode, operationAmount, sign, isWithdrawal]);
 
-  const totalInput =
-    mode === "percentage"
-      ? allocations.reduce((s, a) => s + (a.percentage ?? 0), 0)
-      : mode === "shares"
-      ? allocations.reduce((s, a) => s + (a.shares ?? 0), 0)
-      : allocations.reduce((s, a) => s + (a.amount ?? 0), 0);
+  const belowMinExists = enrichedAllocations.some((a) => a.belowMin);
+  useEffect(() => {
+    onBelowMinChange?.(belowMinExists);
+  }, [belowMinExists, onBelowMinChange]);
 
-  const almostEqual = (a: number, b: number, eps = 0.01) =>
-    Math.abs(a - b) < eps;
+  const actionLabel = isWithdrawal ? "Rachat" : "Versement";
 
-  const totalOk = isWithdrawal
-    ? totalInput <= contractCurrentValue + 0.01
-    : mode === "percentage"
-    ? almostEqual(totalInput, 100)
-    : almostEqual(totalInput, operationAmount);
-
-  const handleBalance = () => {
+  const handleBalance = useCallback(() => {
     const n = allocations.length;
     if (n === 0) return;
 
@@ -332,30 +359,30 @@ const OperationSupportsAllocator = ({
       const base = Math.floor(100 / n);
       const remainder = 100 - base * n;
       setAllocations(
-        allocations.map((a, i) => ({
-          ...a,
-          percentage: i === 0 ? base + remainder : base,
-          amount: ((i === 0 ? base + remainder : base) / 100) * operationAmount,
-        }))
+        allocations.map((a, i) => {
+          const pct = i === 0 ? base + remainder : base;
+          return {
+            ...a,
+            percentage: pct,
+            amount: (pct / 100) * operationAmount,
+          };
+        }),
       );
     } else {
       const base = Math.floor(operationAmount / n);
       const remainder = operationAmount - base * n;
       setAllocations(
-        allocations.map((a, i) => ({
-          ...a,
-          amount: i === 0 ? base + remainder : base,
-          percentage:
-            ((i === 0 ? base + remainder : base) / operationAmount) * 100,
-        }))
+        allocations.map((a, i) => {
+          const amt = i === 0 ? base + remainder : base;
+          return {
+            ...a,
+            amount: amt,
+            percentage: operationAmount ? (amt / operationAmount) * 100 : 0,
+          };
+        }),
       );
     }
-  };
-
-  const belowMinExists = enrichedAllocations.some((a) => a.belowMin);
-  useEffect(() => {
-    onBelowMinChange?.(belowMinExists);
-  }, [enrichedAllocations]);
+  }, [allocations, mode, operationAmount, setAllocations]);
 
   return (
     <Box
@@ -391,7 +418,7 @@ const OperationSupportsAllocator = ({
             onChange={(e) => {
               const id = Number(e.target.value);
               setSelectedCompartmentId(id);
-              onCompartmentChange?.(id); // <<< essentiel
+              onCompartmentChange?.(id);
             }}
             mb={4}
           >
@@ -470,21 +497,28 @@ const OperationSupportsAllocator = ({
           <Table size="sm" variant="striped">
             <Thead>
               <Tr>
-                <Th>ISIN</Th>
-                <Th>Libellé</Th>
-                <Th isNumeric>VL</Th>
-                <Th>Date VL</Th>
-                <Th isNumeric>Parts avant</Th>
-                <Th isNumeric>
-                  {mode === "percentage"
-                    ? "%"
-                    : mode === "shares"
-                    ? "Parts"
-                    : "Montant (€)"}
+                <Th rowSpan={2}>ISIN</Th>
+                <Th rowSpan={2}>Libellé</Th>
+                <Th rowSpan={2} isNumeric>
+                  VL
                 </Th>
-                <Th isNumeric>Parts après</Th>
-                <Th isNumeric>Montant op.</Th>
-                {allowNewSupports && <Th />}
+                <Th colSpan={2} textAlign="center">
+                  Avant
+                </Th>
+                <Th colSpan={1} textAlign="center">
+                  {actionLabel}
+                </Th>
+                <Th colSpan={2} textAlign="center">
+                  Après (estimé)
+                </Th>
+                {allowNewSupports && <Th rowSpan={2} />}
+              </Tr>
+              <Tr>
+                <Th isNumeric>Parts</Th>
+                <Th isNumeric>Montant (€)</Th>
+                <Th isNumeric>{mode === "shares" ? "Parts" : "Montant (€)"}</Th>
+                <Th isNumeric>Parts</Th>
+                <Th isNumeric>Montant (€)</Th>
               </Tr>
             </Thead>
 
@@ -495,18 +529,22 @@ const OperationSupportsAllocator = ({
                   <Td>{a.support?.label ?? "-"}</Td>
 
                   <Td isNumeric>
-                    {a.navAtOperation != null
-                      ? formatEuro(a.navAtOperation)
-                      : "-"}
-                  </Td>
-
-                  <Td>
-                    {a.navDateAtOperation
-                      ? dateFrench(a.navDateAtOperation)
-                      : "-"}
+                    <Box textAlign="right">
+                      <Text fontWeight="bold">
+                        {a.support?.lastValuationAmount != null
+                          ? formatEuro(a.support.lastValuationAmount)
+                          : "-"}
+                      </Text>
+                      <Text fontSize="xs" color="gray.500">
+                        {a.support?.lastValuationDate
+                          ? dateFrench(new Date(a.support.lastValuationDate))
+                          : ""}
+                      </Text>
+                    </Box>
                   </Td>
 
                   <Td isNumeric>{formatShares(a.beforeShares)}</Td>
+                  <Td isNumeric>{formatEuro(a.beforeAmount)}</Td>
 
                   <Td isNumeric>
                     <Input
@@ -514,31 +552,25 @@ const OperationSupportsAllocator = ({
                       w="90px"
                       textAlign="right"
                       value={
-                        mode === "percentage"
-                          ? a.percentage ?? ""
-                          : mode === "shares"
-                          ? a.nbParts ?? ""
-                          : a.amount ?? ""
+                        mode === "shares" ? (a.shares ?? "") : (a.amount ?? "")
                       }
                       onChange={(e) => {
                         const val = Number(e.target.value) || 0;
                         const updated = [...allocations];
 
-                        if (mode === "percentage") {
-                          updated[i].percentage = val;
-                          updated[i].amount = (val / 100) * operationAmount;
-                        } else if (mode === "shares") {
+                        if (mode === "shares") {
                           updated[i].shares = val;
                           updated[i].amount = (a.navAtOperation ?? 0) * val;
                           updated[i].percentage = operationAmount
                             ? ((updated[i].amount ?? 0) / operationAmount) * 100
-                            : undefined;
+                            : 0;
                         } else {
                           updated[i].amount = val;
                           updated[i].percentage = operationAmount
                             ? (val / operationAmount) * 100
-                            : undefined;
+                            : 0;
                         }
+
                         setAllocations(updated);
                       }}
                     />
@@ -549,10 +581,7 @@ const OperationSupportsAllocator = ({
                       {formatShares(a.afterShares)}
                     </Badge>
                   </Td>
-
-                  <Td isNumeric>
-                    {formatEuro(sign * (a.calculatedAmount ?? 0))}
-                  </Td>
+                  <Td isNumeric>{formatEuro(a.afterAmount)}</Td>
 
                   {allowNewSupports && (
                     <Td>
@@ -567,23 +596,6 @@ const OperationSupportsAllocator = ({
                   )}
                 </Tr>
               ))}
-
-              <Tr fontWeight="bold">
-                <Td>Total</Td>
-                <Td colSpan={3} />
-                <Td />
-                <Td isNumeric>
-                  <Badge colorScheme={totalOk ? "green" : "red"}>
-                    {mode === "percentage"
-                      ? formatNumberFr(totalInput)
-                      : mode === "shares"
-                      ? formatShares(totalInput)
-                      : formatEuro(totalInput)}
-                  </Badge>
-                </Td>
-                <Td colSpan={2} />
-                {allowNewSupports && <Td />}
-              </Tr>
             </Tbody>
           </Table>
         </Box>
@@ -597,9 +609,7 @@ const OperationSupportsAllocator = ({
       )}
 
       {withdrawalMode === "bySupport" &&
-        enrichedAllocations.some(
-          (a) => a.calculatedAmount && a.calculatedAmount > 0
-        ) && (
+        enrichedAllocations.some((a) => (a.calculatedAmount ?? 0) > 0) && (
           <Box mt={6} height="250px">
             <ResponsiveContainer>
               <PieChart>
@@ -610,12 +620,6 @@ const OperationSupportsAllocator = ({
                   cx="50%"
                   cy="50%"
                   outerRadius={90}
-                  label={(entry) => {
-                    const allocation = enrichedAllocations[entry.index];
-                    return `${allocation?.support?.isin ?? ""} (${formatEuro(
-                      entry.value as number
-                    )})`;
-                  }}
                 >
                   {enrichedAllocations.map((a, i) => (
                     <Cell

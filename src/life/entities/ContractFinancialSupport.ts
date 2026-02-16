@@ -24,6 +24,7 @@ export interface ContractFinancialSupport {
   totalInvested?: number;
   pru?: number; // prix de revient unitaire
   vl?: number; // dernière VL connue
+  dateVL?: string | Date;
   performancePercent?: number;
 
   // Dates

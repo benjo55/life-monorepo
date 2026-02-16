@@ -23,7 +23,7 @@ export const dataOperationForm: OperationForm = {
   status: "Pending",
 
   operationDate: new Date(), // ✅ Date
-  amount: 26789,
+  amount: 0,
   currency: "EUR",
 
   withdrawalDetail: undefined,
@@ -48,7 +48,7 @@ export const dataOperation: Operation = {
   status: "Pending",
 
   operationDate: new Date(), // ✅ Date
-  amount: null,
+  amount: 0,
   currency: "EUR",
 
   withdrawalDetail: undefined,

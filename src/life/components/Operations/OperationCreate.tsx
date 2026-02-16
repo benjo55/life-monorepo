@@ -35,17 +35,17 @@ const OperationCreate: React.FC = () => {
 
   // 🔹 States pour allocations
   const [mode, setMode] = useState<"amount" | "percentage" | "shares">(
-    "percentage"
+    "percentage",
   );
   const [allocations, setAllocations] = useState<OperationSupportAllocation[]>(
-    []
+    [],
   );
   const [withdrawalMode, setWithdrawalMode] = useState<
     "bySupport" | "byCompartment" | "byPercentage"
   >("bySupport");
 
   const hideContractSituation = useUiPreferencesStore(
-    (s) => s.hideContractSituation
+    (s) => s.hideContractSituation,
   );
   const setHide = useUiPreferencesStore((s) => s.setHideContractSituation);
   const showSituation = !hideContractSituation;
@@ -74,13 +74,17 @@ const OperationCreate: React.FC = () => {
 
   const toast = useToast();
 
-  // Init form
+  // ======================================================
+  // 1️⃣ INIT FORM (toujours en premier)
+  // ======================================================
   useEffect(() => {
     setEntityForm({ ...dataOperationForm });
-    setAllocations([]); // reset allocations
+    setAllocations([]);
   }, [setEntityForm]);
 
-  // Si CreateFrom CONTRACT
+  // ======================================================
+  // 2️⃣ CREATE FROM CONTRACT
+  // ======================================================
   useEffect(() => {
     if (action === Action.CreateFrom && baseContract) {
       setEntityForm((prev) => ({
@@ -89,6 +93,69 @@ const OperationCreate: React.FC = () => {
       }));
     }
   }, [action, baseContract, setEntityForm]);
+
+  // ======================================================
+  // 3️⃣ RESET ALLOCATIONS SI CONTRAT CHANGE
+  // ======================================================
+  useEffect(() => {
+    setAllocations([]);
+  }, [entityForm.contractId]);
+
+  // ======================================================
+  // 4️⃣ NETTOYAGE paymentDetail SI TYPE ≠ PAYMENT
+  // ======================================================
+  useEffect(() => {
+    const isPayment =
+      entityForm.type === "InitialPayment" ||
+      entityForm.type === "ScheduledPayment" ||
+      entityForm.type === "FreePayment";
+
+    if (!isPayment && entityForm.paymentDetail) {
+      setEntityForm((prev) => ({
+        ...prev,
+        paymentDetail: undefined,
+      }));
+    }
+  }, [entityForm.type, setEntityForm]);
+
+  // ======================================================
+  // 5️⃣ INITIALISATION paymentDetail SI TYPE = PAYMENT
+  // ======================================================
+  useEffect(() => {
+    const isPayment =
+      entityForm.type === "InitialPayment" ||
+      entityForm.type === "ScheduledPayment" ||
+      entityForm.type === "FreePayment";
+
+    if (!isPayment) return;
+
+    if (!entityForm.paymentDetail) {
+      setEntityForm((prev) => ({
+        ...prev,
+        paymentDetail: {
+          paymentMethod: "Virement",
+          amount: prev.amount ?? 0,
+        },
+      }));
+    }
+  }, [entityForm.type, setEntityForm]);
+
+  // ======================================================
+  // 6️⃣ SYNCHRONISATION amount → paymentDetail.amount
+  // ======================================================
+  useEffect(() => {
+    if (!entityForm.paymentDetail) return;
+
+    if (entityForm.paymentDetail.amount !== entityForm.amount) {
+      setEntityForm((prev) => ({
+        ...prev,
+        paymentDetail: {
+          ...prev.paymentDetail!,
+          amount: prev.amount ?? 0,
+        },
+      }));
+    }
+  }, [entityForm.amount, setEntityForm]);
 
   // Logique enrichie
   const { contract, selectedContractLabel, setSelectedContractLabel } =
@@ -125,7 +192,7 @@ const OperationCreate: React.FC = () => {
         hasExistingOps,
         withdrawalMode,
         setWithdrawalMode,
-      }
+      },
     ),
   };
 
@@ -189,7 +256,7 @@ const OperationCreate: React.FC = () => {
             toast({
               title: "Contrat mis à jour ✅",
               description: `Valeur actuelle : ${result.updatedContract.currentValue.toFixed(
-                2
+                2,
               )} €`,
               status: "success",
               duration: 4000,
