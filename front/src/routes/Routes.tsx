@@ -146,7 +146,6 @@ export const router = createBrowserRouter([
       { path: "tableUCs/", element: <Table /> },
       { path: "rolesPermissions/", element: <RolesPermissionsTable /> },
       { path: "tanstackTable/", element: <TanstackTable /> },
-      { path: "tanstackTable/", element: <TanstackTable /> },
       { path: "quillEditor/", element: <QuillEditorPreview /> },
 
       // 🔸 Operations (NOUVEAU)

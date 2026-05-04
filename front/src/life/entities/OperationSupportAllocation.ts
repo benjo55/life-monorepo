@@ -3,7 +3,10 @@ import FinancialSupport from "./FinancialSupport";
 export interface OperationSupportAllocation {
   id?: number;
   operationId?: number;
+
   supportId: number;
+
+  // 🔥 OPTIONNEL → calculé dynamiquement
   amount?: number;
   percentage?: number;
   shares?: number;
@@ -12,7 +15,10 @@ export interface OperationSupportAllocation {
   navDateAtOperation?: Date | null;
   estimatedNav?: number | null;
 
-  compartmentId?: number;
+  // 🔥 OPTIONNEL côté UI / OBLIGATOIRE côté API
+  compartmentId: number;
+  flow?: "SOURCE" | "TARGET";
+
   compartment?: {
     id: number;
     label: string;
@@ -21,16 +27,14 @@ export interface OperationSupportAllocation {
   pru?: number | null;
   performance?: number | null;
 
-  // 🔹 On garde l'objet complet pour l'UI
   support?: FinancialSupport;
 
-  // 🔹 Données d’état du contrat (parts et montant détenus)
-  currentShares?: number | null; // 🟢 ajouté
-  currentAmount?: number | null; // 🟢 ajouté
+  currentShares?: number | null;
+  currentAmount?: number | null;
 
-  estimatedShares?: number | null; // 🟢 ajouté
-  estimatedAmount?: number | null; // 🟢 ajouté
+  estimatedShares?: number | null;
+  estimatedAmount?: number | null;
 
-  // 🔹 Ajout pour calcul côté front uniquement
+  // 🔹 Front uniquement
   calculatedAmount?: number;
 }

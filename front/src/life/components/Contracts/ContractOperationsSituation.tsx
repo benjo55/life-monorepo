@@ -91,6 +91,8 @@ const ContractOperationsSituation = ({
     ),
   );
 
+  const arbitrages = operations.filter((o) => o.type === "Arbitrage");
+
   const frais = operations.filter((o) =>
     ["ManagementFee", "OperationFee"].includes(o.type),
   );
@@ -99,7 +101,8 @@ const ContractOperationsSituation = ({
     <Table size="sm" variant="striped">
       <Thead>
         <Tr>
-          <Th>Date</Th>
+          <Th>Date d'effet</Th>
+          <Th>Date exécution</Th>
           <Th>Type</Th>
           <Th>Statut</Th>
           <Th isNumeric>Montant</Th>
@@ -118,7 +121,14 @@ const ContractOperationsSituation = ({
 
           return (
             <Tr key={o.id}>
-              <Td>{dateFrench(o.operationDate)}</Td>
+              <td>{dateFrench(o.operationDate)}</td>
+              <td>
+                {o.executionDate ? (
+                  dateFrench(o.executionDate)
+                ) : (
+                  <span style={{ color: "orange" }}>En attente</span>
+                )}
+              </td>
 
               <Td>
                 <HStack spacing={2}>
@@ -177,6 +187,14 @@ const ContractOperationsSituation = ({
         executedColor="red.300"
       />
       {renderTable(rachats)}
+
+      {/* Arbitrages */}
+      <Box mt={6}>
+        <Heading size="md" mb={2}>
+          Arbitrages
+        </Heading>
+        {renderTable(arbitrages)}
+      </Box>
 
       {/* Frais */}
       <Box mt={6}>

@@ -1,27 +1,27 @@
-import { OperationSupportAllocation } from "../../../../entities/OperationSupportAllocation";
+import {
+  BaseAllocationAction,
+  BaseCompartment,
+  BaseSummary,
+  BaseSupportLine,
+} from "../OperationCore/operation.types";
 
-export type WithdrawalScope =
-  | "GLOBAL"
-  | "COMPARTMENT"
-  | "SUPPORT";
+export interface WithdrawalSupportLine extends BaseSupportLine {
+  withdrawalAmount: number;
+  withdrawalShares: number;
 
-export type WithdrawalInputMode =
-  | "AMOUNT"
-  | "SHARES"
-  | "PERCENTAGE";
+  remainingShares: number;
+  remainingValue: number;
+}
+
+export type WithdrawalCompartment = BaseCompartment<WithdrawalSupportLine>;
+
+export interface WithdrawalSummary extends BaseSummary {}
 
 export interface WithdrawalState {
-  scope: WithdrawalScope;
-  inputMode: WithdrawalInputMode;
-
-  selectedCompartmentId?: number;
-  selectedSupportId?: number;
-
-  amount?: number;
-  shares?: number;
-  percentage?: number;
-
-  allocations: OperationSupportAllocation[];
-
+  compartments: WithdrawalCompartment[];
+  summary: WithdrawalSummary;
   validationErrors: string[];
+  totalOperationAmount: number;
 }
+
+export type WithdrawalAction = BaseAllocationAction<WithdrawalState>;

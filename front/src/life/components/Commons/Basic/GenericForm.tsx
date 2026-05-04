@@ -58,19 +58,21 @@ const GenericForm = <T extends FieldValues>({
           readonly={field.readonly}
           hidden={field.hidden ?? false}
           highlightBorder={field.highlightBorder}
-          onChange={handleChange}
+          onChange={field.onChange ?? handleChange}
           onChangeRadio={
-            handleChangeRadio
-              ? (value) => handleChangeRadio(field.id, value)
-              : undefined
+            field.onChangeRadio
+              ? (value) => field.onChangeRadio?.(value)
+              : handleChangeRadio
+                ? (value) => handleChangeRadio(field.id, value)
+                : undefined
           }
           onChangeCheck={
             field.onChangeCheck
               ? (values) => field.onChangeCheck?.(values) // Appelle directement field.onChangeCheck si défini
               : handleChangeCheck
-              ? (values: string[] | boolean) =>
-                  handleChangeCheck(field.id, values) // Fallback sur handleChangeCheck
-              : undefined
+                ? (values: string[] | boolean) =>
+                    handleChangeCheck(field.id, values) // Fallback sur handleChangeCheck
+                : undefined
           }
           onSelectTypeahead={field.onSelectTypeahead}
           renderTypeahead={field.renderTypeahead}

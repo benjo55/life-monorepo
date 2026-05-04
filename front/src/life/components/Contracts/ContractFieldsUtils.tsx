@@ -23,7 +23,11 @@ import { contractStatus } from "../../entities/enums/contractStatus";
 import { contractType } from "../../entities/enums/contractType";
 import Person from "../../entities/Person";
 import Product from "../../entities/Product";
-import { formatEuro, getCityLabelFromGeoJSON } from "../../functions/functions";
+import {
+  formatDateTimeFr,
+  formatEuro,
+  getCityLabelFromGeoJSON,
+} from "../../functions/functions";
 import { Action, baseLife, ENDPOINTS } from "../../services/constants";
 import {
   useContractStore,
@@ -56,7 +60,7 @@ export const generateContractFieldsRead = (
   contract: Contract,
   navigate: NavigateFunction,
   person?: Person,
-  product?: Product
+  product?: Product,
 ): FormProps["fields"] => {
   return [
     // -- 📄 CONTRAT --
@@ -87,19 +91,21 @@ export const generateContractFieldsRead = (
     {
       id: "dateSign",
       label: "Date de signature",
-      value: dateFrench(contract.dateSign) || "Non renseignée",
+      value: formatDateTimeFr(contract.dateSign) || "Non renseignée",
       group: "📄 Contrat",
     },
     {
       id: "dateEffect",
       label: "Date d'effet",
-      value: dateFrench(contract.dateEffect) || "Non renseignée",
+      value: formatDateTimeFr(contract.dateEffect) || "Non renseignée",
       group: "📄 Contrat",
     },
     {
       id: "dateMaturity",
       label: "Date d'échéance",
-      value: contract.dateMaturity ? dateFrench(contract.dateMaturity) : "N/A",
+      value: contract.dateMaturity
+        ? formatDateTimeFr(contract.dateMaturity)
+        : "N/A",
       group: "📄 Contrat",
     },
     {
@@ -323,7 +329,7 @@ export const generateContractFieldsRead = (
         <HStack>
           <Badge colorScheme="blue" variant="solid" px={2} py={1}>
             {formatEuro(
-              (contract.totalPayments ?? 0) - (contract.totalWithdrawals ?? 0)
+              (contract.totalPayments ?? 0) - (contract.totalWithdrawals ?? 0),
             )}
           </Badge>
           <Text color="gray.600" fontSize="sm">
@@ -376,14 +382,14 @@ export const generateContractFieldsEdit = (
   },
   person?: Person,
   product?: Product,
-  source?: "person" | "product"
+  source?: "person" | "product",
 ): FormProps["fields"] => {
   const { setEntityForm: setContractForm } = useContractStore();
 
   // Fallbacks si pas de labels fournis
   const fallbackPersonLabel = person
     ? `${person.firstName} ${person.lastName} - née le ${dateFrench(
-        person.birthDate
+        person.birthDate,
       )}`
     : "";
   const fallbackProductLabel = product
@@ -527,7 +533,7 @@ export const generateContractFieldsEdit = (
 
         // 🔹 Génération automatique numéro + libellé
         const nextNumber = `${item.productCode}-${String(
-          (item.contractCount ?? 0) + 1
+          (item.contractCount ?? 0) + 1,
         ).padStart(5, "0")}`;
 
         setContractForm((prev) => ({

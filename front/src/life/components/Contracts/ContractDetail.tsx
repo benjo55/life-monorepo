@@ -17,7 +17,7 @@ import ContractAttributes from "./ContractAttributes";
 import ContractOperations from "./ContractOperations";
 import ContractOperationsChart from "./ContractOperationsChart";
 import ContractOperationsSituation from "./ContractOperationsSituation";
-import ContractSituationView from "./ContractSituationView";
+import ContractSituationView from "./ContractSituationView/ContractSituationView";
 
 import useEntity from "../../hooks/useEntity";
 import useEntityAction from "../../hooks/useEntityAction";
@@ -29,13 +29,15 @@ import {
   ENDPOINTS,
   baseLife,
 } from "../../services/constants";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useContractStore } from "../../storeEntity";
 
 const ContractDetail = () => {
   const location = useLocation();
   const { id } = useParams<{ id: string }>();
   const store = useContractStore();
+
+  const [tabIndex, setTabIndex] = useState(0); // 🔥 IMPORTANT
 
   const bgBox = useColorModeValue("card.light", "card.dark");
   const borderBox = useColorModeValue("gray.200", "gray.700");
@@ -64,18 +66,16 @@ const ContractDetail = () => {
     CACHE_KEY_SINGLE.CONTRACT,
   ]);
 
-  // --- 3) Auto-recalcul au chargement du contrat ---
-  // Exécuté UNIQUEMENT quand le contrat est chargé
+  // --- 3) Auto-recalcul ---
   useEffect(() => {
     if (!contract?.id) return;
 
     recalcMutation.mutate(contract.id, {
       onSuccess: () => {
-        // Recharge le contrat mis à jour
         refetch();
       },
     });
-  }, [contract?.id]); // → déclenchement sûr, sans boucle infinie
+  }, [contract?.id]);
 
   useEffect(() => {
     if (contract) {
@@ -84,7 +84,7 @@ const ContractDetail = () => {
     }
   }, [contract]);
 
-  // --- États loading & error ---
+  // --- Loading ---
   if (isLoading) {
     return (
       <Center mt={10}>
@@ -93,11 +93,12 @@ const ContractDetail = () => {
     );
   }
 
+  // --- Error ---
   if (error || !contract) {
     return <Center mt={10}>❌ Erreur de chargement du contrat</Center>;
   }
 
-  // --- Rendu principal ---
+  // --- Rendu ---
   return (
     <Box
       p={4}
@@ -111,7 +112,12 @@ const ContractDetail = () => {
         📑 Contrat {contract.contractNumber} — {contract.contractLabel}
       </Heading>
 
-      <Tabs variant="enclosed" colorScheme="blue" isLazy>
+      <Tabs
+        index={tabIndex}
+        onChange={setTabIndex}
+        variant="enclosed"
+        colorScheme="blue"
+      >
         <TabList>
           <Tab>📊 Situation</Tab>
           <Tab>📄 Attributs</Tab>
@@ -122,43 +128,51 @@ const ContractDetail = () => {
         <TabPanels>
           {/* Situation */}
           <TabPanel>
-            <ContractSituationView contract={contract} />
-            <Box mt={6}>
-              <ContractOperationsSituation
-                contractId={contract.id}
-                paidExecuted={contract.paidExecuted ?? 0}
-                paidPending={contract.paidPending ?? 0}
-                withdrawnExecuted={contract.withdrawnExecuted ?? 0}
-                withdrawnPending={contract.withdrawnPending ?? 0}
-                performancePercent={contract.performancePercent ?? 0}
-                netInvested={contract.netInvested ?? 0}
-                initialPremium={contract.initialPremium ?? 0}
-              />
-            </Box>
+            {tabIndex === 0 && (
+              <>
+                <ContractSituationView contract={contract} />
+
+                <Box mt={6}>
+                  <ContractOperationsSituation
+                    contractId={contract.id}
+                    paidExecuted={contract.paidExecuted ?? 0}
+                    paidPending={contract.paidPending ?? 0}
+                    withdrawnExecuted={contract.withdrawnExecuted ?? 0}
+                    withdrawnPending={contract.withdrawnPending ?? 0}
+                    performancePercent={contract.performancePercent ?? 0}
+                    netInvested={contract.netInvested ?? 0}
+                    initialPremium={contract.initialPremium ?? 0}
+                  />
+                </Box>
+              </>
+            )}
           </TabPanel>
 
           {/* Attributs */}
           <TabPanel>
-            <ContractAttributes contract={contract} />
+            {tabIndex === 1 && <ContractAttributes contract={contract} />}
           </TabPanel>
 
           {/* Opérations */}
           <TabPanel>
-            <ContractOperations />
-            {isOperationRoute && (
-              <Box mt={6}>
-                <Heading as="h4" size="sm" mb={2}>
-                  📑 Détail de l’opération
-                </Heading>
-                <Outlet />
-              </Box>
+            {tabIndex === 2 && (
+              <>
+                <ContractOperations />
+
+                {isOperationRoute && (
+                  <Box mt={6}>
+                    <Heading as="h4" size="sm" mb={2}>
+                      📑 Détail de l’opération
+                    </Heading>
+                    <Outlet />
+                  </Box>
+                )}
+              </>
             )}
           </TabPanel>
 
           {/* Courbe */}
-          <TabPanel>
-            <ContractOperationsChart />
-          </TabPanel>
+          <TabPanel>{tabIndex === 3 && <ContractOperationsChart />}</TabPanel>
         </TabPanels>
       </Tabs>
     </Box>

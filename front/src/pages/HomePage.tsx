@@ -53,6 +53,8 @@ const HomePage = () => {
         }}
         minH="100vh"
         position="relative"
+        w="100%"
+        minW="0"
       >
         <GridItem
           area={"aside"}

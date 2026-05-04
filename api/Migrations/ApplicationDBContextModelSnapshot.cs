@@ -634,6 +634,12 @@ namespace api.Migrations
                     b.Property<decimal>("TotalPayments")
                         .HasColumnType("decimal(18,5)");
 
+                    b.Property<int>("TotalSwitches")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalSwitchesAmount")
+                        .HasColumnType("decimal(18,5)");
+
                     b.Property<decimal>("TotalWithdrawals")
                         .HasColumnType("decimal(18,5)");
 
@@ -1514,9 +1520,6 @@ namespace api.Migrations
                         .HasPrecision(20, 7)
                         .HasColumnType("decimal(20,7)");
 
-                    b.Property<int?>("CompartmentId")
-                        .HasColumnType("int");
-
                     b.Property<int>("ContractId")
                         .HasColumnType("int");
 
@@ -1544,8 +1547,6 @@ namespace api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CompartmentId");
-
                     b.HasIndex("ContractId");
 
                     b.ToTable("Operations", (string)null);
@@ -1571,6 +1572,9 @@ namespace api.Migrations
 
                     b.Property<decimal?>("EstimatedShares")
                         .HasColumnType("decimal(20,7)");
+
+                    b.Property<int?>("Flow")
+                        .HasColumnType("int");
 
                     b.Property<decimal?>("NavAtOperation")
                         .HasPrecision(20, 7)
@@ -1598,9 +1602,9 @@ namespace api.Migrations
 
                     b.HasIndex("SupportId");
 
-                    b.HasIndex("OperationId", "SupportId", "CompartmentId")
+                    b.HasIndex("OperationId", "SupportId", "CompartmentId", "Flow")
                         .IsUnique()
-                        .HasDatabaseName("UX_OSA_Operation_Support_Compartment");
+                        .HasDatabaseName("UX_OSA_Operation_Support_Compartment_Flow");
 
                     b.ToTable("OperationSupportAllocations", (string)null);
                 });
@@ -2654,18 +2658,11 @@ namespace api.Migrations
 
             modelBuilder.Entity("api.Models.Operation", b =>
                 {
-                    b.HasOne("api.Models.Compartment", "Compartment")
-                        .WithMany()
-                        .HasForeignKey("CompartmentId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("api.Models.Contract", "Contract")
                         .WithMany("Operations")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Compartment");
 
                     b.Navigation("Contract");
                 });

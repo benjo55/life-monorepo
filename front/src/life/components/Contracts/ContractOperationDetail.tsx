@@ -29,8 +29,7 @@ const ContractOperationDetail = () => {
     operation,
     {},
     operation.contract,
-    operation.compartment,
-    navigate // ✅ injection de la fonction de navigation
+    navigate, // ✅ injection de la fonction de navigation
   );
 
   return (

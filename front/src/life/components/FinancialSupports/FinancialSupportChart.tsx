@@ -3,7 +3,7 @@ import CandlestickChart from "./CandlestickChart";
 import useEntities from "../../hooks/useEntities";
 import { ENDPOINTS } from "../../services/constants";
 
-interface HistoryPoint {
+export interface HistoryPoint {
   date: string;
   open: number | null;
   high: number | null;
@@ -36,7 +36,7 @@ const FinancialSupportChart = ({ id }: { id: number }) => {
       d.open !== null &&
       d.high !== null &&
       d.low !== null &&
-      d.close !== null
+      d.close !== null,
   );
 
   if (filtered.length === 0)

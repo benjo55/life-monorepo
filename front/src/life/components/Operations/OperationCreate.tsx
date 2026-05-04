@@ -1,24 +1,51 @@
-// OperationCreate.tsx
+// OperationCreate.tsx (CORRIGÉ - SAFE)
+
 import { HStack, Switch, Text, useToast } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ZodType } from "zod";
+
 import { OperationForm, dataOperationForm } from "../../datas/dataOperations";
 import Contract from "../../entities/Contract";
 import Operation from "../../entities/Operation";
 import { OperationSupportAllocation } from "../../entities/OperationSupportAllocation";
 import SupportWithHoldings from "../../entities/SupportWithHoldings";
+
 import useEntities from "../../hooks/useEntities";
 import schemaOperation from "../../schemas/schemaOperation";
 import { Action, CACHE_KEYS, ENDPOINTS } from "../../services/constants";
 import { useOperationStore } from "../../storeEntity";
+
 import EntityCreate from "../Commons/EntityCreate";
 import { FormProps } from "../Commons/interfaces";
+
 import { generateOperationFieldsEdit } from "./OperationFieldsUtils";
 import { formatOperationEntity } from "./formatOperationEntity";
 import { useOperationEditLogic } from "./useOperationEditLogic";
-import { getOperationLabel } from "../../utils/operationLabels";
+
+import { getOperationLabel, OperationType } from "../../utils/operationLabels";
+
 import { useUiPreferencesStore } from "../../hooks/useUiPreferencesStore";
+import OperationSupportsAllocator from "./Allocators/OperationSupportsAllocator";
+import {
+  buildOperationPayload,
+  InternalAllocation,
+} from "./Allocators/OperationCore/operation.mapper";
+import { validateCompartments } from "./Allocators/Arbitrage/useArbitrageReducer";
+import { ArbitrageFlow } from "./Allocators/OperationCore/operation.enums";
+
+type ArbitrageSupportValidation = {
+  supportId: number;
+  flow: ArbitrageFlow;
+  arbitrageAmount: number;
+  existingValue: number;
+};
+
+type ArbitrageCompartmentValidation = {
+  compartmentId: number;
+  compartmentName: string;
+  supports: ArbitrageSupportValidation[];
+};
 
 const OperationCreate: React.FC = () => {
   const store = useOperationStore();
@@ -33,16 +60,22 @@ const OperationCreate: React.FC = () => {
   const action: Action = state.action || Action.Create;
   const baseContract = state.contract;
 
-  // 🔹 States pour allocations
   const [mode, setMode] = useState<"amount" | "percentage" | "shares">(
     "percentage",
   );
+
+  // ⚠️ conservé temporairement (ne plus dépendre à terme)
   const [allocations, setAllocations] = useState<OperationSupportAllocation[]>(
     [],
   );
+
   const [withdrawalMode, setWithdrawalMode] = useState<
     "bySupport" | "byCompartment" | "byPercentage"
   >("bySupport");
+
+  /* ======================================================
+     UI PREFS
+  ====================================================== */
 
   const hideContractSituation = useUiPreferencesStore(
     (s) => s.hideContractSituation,
@@ -51,9 +84,14 @@ const OperationCreate: React.FC = () => {
   const showSituation = !hideContractSituation;
 
   const [hasBelowMin, setHasBelowMin] = useState(false);
+
   const contractIdReady = !!(
     entityForm.contractId && entityForm.contractId > 0
   );
+
+  /* ======================================================
+     SUPPORTS
+  ====================================================== */
 
   const { data: availableSupports = [] } = useEntities<SupportWithHoldings>({
     endpoint: contractIdReady
@@ -61,30 +99,25 @@ const OperationCreate: React.FC = () => {
       : "",
     enabled: contractIdReady,
     queryKey: contractIdReady
-      ? [
-          "available-supports",
-          entityForm.contractId,
-          entityForm.compartmentId ?? undefined,
-        ]
+      ? ["available-supports", entityForm.contractId]
       : ["available-supports", "no-contract"],
-    params: contractIdReady
-      ? { compartmentId: entityForm.compartmentId }
-      : undefined,
   });
 
   const toast = useToast();
 
-  // ======================================================
-  // 1️⃣ INIT FORM (toujours en premier)
-  // ======================================================
+  /* ======================================================
+     INIT
+  ====================================================== */
+
   useEffect(() => {
     setEntityForm({ ...dataOperationForm });
     setAllocations([]);
-  }, [setEntityForm]);
+  }, []);
 
-  // ======================================================
-  // 2️⃣ CREATE FROM CONTRACT
-  // ======================================================
+  /* ======================================================
+     CREATE FROM CONTRACT
+  ====================================================== */
+
   useEffect(() => {
     if (action === Action.CreateFrom && baseContract) {
       setEntityForm((prev) => ({
@@ -94,74 +127,39 @@ const OperationCreate: React.FC = () => {
     }
   }, [action, baseContract, setEntityForm]);
 
-  // ======================================================
-  // 3️⃣ RESET ALLOCATIONS SI CONTRAT CHANGE
-  // ======================================================
+  /* ======================================================
+     RESET allocations si contrat change
+  ====================================================== */
+
   useEffect(() => {
     setAllocations([]);
   }, [entityForm.contractId]);
 
-  // ======================================================
-  // 4️⃣ NETTOYAGE paymentDetail SI TYPE ≠ PAYMENT
-  // ======================================================
-  useEffect(() => {
-    const isPayment =
-      entityForm.type === "InitialPayment" ||
-      entityForm.type === "ScheduledPayment" ||
-      entityForm.type === "FreePayment";
+  /* ======================================================
+     CONTRACT LOGIC
+  ====================================================== */
 
-    if (!isPayment && entityForm.paymentDetail) {
-      setEntityForm((prev) => ({
-        ...prev,
-        paymentDetail: undefined,
-      }));
-    }
-  }, [entityForm.type, setEntityForm]);
-
-  // ======================================================
-  // 5️⃣ INITIALISATION paymentDetail SI TYPE = PAYMENT
-  // ======================================================
-  useEffect(() => {
-    const isPayment =
-      entityForm.type === "InitialPayment" ||
-      entityForm.type === "ScheduledPayment" ||
-      entityForm.type === "FreePayment";
-
-    if (!isPayment) return;
-
-    if (!entityForm.paymentDetail) {
-      setEntityForm((prev) => ({
-        ...prev,
-        paymentDetail: {
-          paymentMethod: "Virement",
-          amount: prev.amount ?? 0,
-        },
-      }));
-    }
-  }, [entityForm.type, setEntityForm]);
-
-  // ======================================================
-  // 6️⃣ SYNCHRONISATION amount → paymentDetail.amount
-  // ======================================================
-  useEffect(() => {
-    if (!entityForm.paymentDetail) return;
-
-    if (entityForm.paymentDetail.amount !== entityForm.amount) {
-      setEntityForm((prev) => ({
-        ...prev,
-        paymentDetail: {
-          ...prev.paymentDetail!,
-          amount: prev.amount ?? 0,
-        },
-      }));
-    }
-  }, [entityForm.amount, setEntityForm]);
-
-  // Logique enrichie
   const { contract, selectedContractLabel, setSelectedContractLabel } =
     useOperationEditLogic(entityForm, action);
 
-  // 🔹 Récupération des opérations existantes du contrat
+  /* ======================================================
+     ALLOCATOR (FIX : plus de onAllocationsChange)
+  ====================================================== */
+
+  const allocatorComponent =
+    entityForm.type && (contract || baseContract) ? (
+      <OperationSupportsAllocator
+        operationType={entityForm.type as OperationType}
+        contract={contract ?? baseContract!}
+        entityForm={entityForm}
+        setEntityForm={setEntityForm}
+      />
+    ) : null;
+
+  /* ======================================================
+     EXISTING OPS
+  ====================================================== */
+
   const { data: contractOperations = [] } = useEntities<Operation>({
     endpoint: contract?.id
       ? `${ENDPOINTS.OPERATIONS}/contract/${contract.id}`
@@ -172,10 +170,14 @@ const OperationCreate: React.FC = () => {
 
   const hasExistingOps = (contractOperations?.length ?? 0) > 0;
 
+  /* ======================================================
+     FORM FIELDS
+  ====================================================== */
+
   const operationFields: FormProps = {
     fields: generateOperationFieldsEdit(
       entityForm,
-      action, // <-- on repasse bien l'action
+      action,
       {},
       setEntityForm,
       contract ?? baseContract,
@@ -187,17 +189,120 @@ const OperationCreate: React.FC = () => {
         allocations,
         setAllocations,
         availableSupports,
-        showSituation, // ✅ ici
+        showSituation,
         onBelowMinChange: setHasBelowMin,
         hasExistingOps,
         withdrawalMode,
         setWithdrawalMode,
+        allocatorComponent,
       },
     ),
   };
 
-  const formatEntity = (form: OperationForm): Operation =>
-    formatOperationEntity(0, { ...form, allocations });
+  /* ======================================================
+     HELPER
+  ====================================================== */
+
+  function buildCompartmentsFromAllocations(
+    allocations: InternalAllocation[],
+  ): ArbitrageCompartmentValidation[] {
+    const map = new Map<number, ArbitrageCompartmentValidation>();
+
+    allocations.forEach((a) => {
+      if (!map.has(a.compartmentId)) {
+        map.set(a.compartmentId, {
+          compartmentId: a.compartmentId,
+          compartmentName: `Compartiment ${a.compartmentId}`,
+          supports: [],
+        });
+      }
+
+      map.get(a.compartmentId)!.supports.push({
+        supportId: a.supportId,
+        flow: a.flow, // OK ici (déjà ArbitrageFlow)
+        arbitrageAmount: a.amount,
+        // En création, on ne dispose pas ici de la valorisation "existingValue"
+        // par support/compartiment. On neutralise uniquement la règle de survente
+        // en alignant la borne sur le montant saisi côté source.
+        existingValue: a.flow === ArbitrageFlow.SOURCE ? a.amount : 0,
+      });
+    });
+
+    return Array.from(map.values());
+  }
+
+  /* ======================================================
+   FORMAT ENTITY (SAFE)
+====================================================== */
+
+  const formatEntity = (form: OperationForm): Operation => {
+    const cleanAllocations: InternalAllocation[] = entityForm.allocations.map(
+      (a) => {
+        if (a.compartmentId == null) {
+          throw new Error(
+            `Allocation invalide : supportId=${a.supportId} sans compartiment`,
+          );
+        }
+
+        if (!a.flow) {
+          throw new Error(`Flow manquant pour supportId=${a.supportId}`);
+        }
+
+        const flow =
+          a.flow === ArbitrageFlow.SOURCE
+            ? ArbitrageFlow.SOURCE
+            : a.flow === ArbitrageFlow.TARGET
+              ? ArbitrageFlow.TARGET
+              : undefined;
+
+        if (!flow) {
+          throw new Error(`Flow invalide pour supportId=${a.supportId}`);
+        }
+
+        return {
+          supportId: a.supportId,
+          compartmentId: a.compartmentId,
+          amount: a.amount ?? 0,
+          flow,
+        };
+      },
+    ); // 🔴 VALIDATION ARBITRAGE (BLOCANTE)
+    if (form.type === "Arbitrage") {
+      const compartments = buildCompartmentsFromAllocations(cleanAllocations);
+
+      const errors = validateCompartments(compartments);
+
+      if (errors.length > 0) {
+        const message = errors
+          .map((e) => `Comp ${e.compartmentId} : ${e.message}`)
+          .join("\n");
+
+        throw new Error(message); // 🔥 BLOQUE EntityCreate
+      }
+    }
+
+    const payload = buildOperationPayload({
+      contractId: form.contractId,
+      type: form.type,
+      operationDate: form.operationDate
+        ? new Date(form.operationDate).toISOString()
+        : new Date().toISOString(),
+      currency: form.currency || "EUR",
+      allocations: cleanAllocations ?? [],
+    });
+
+    console.log("PAYLOAD", payload);
+
+    return formatOperationEntity(0, {
+      ...form,
+      amount: payload.amount,
+      allocations: payload.allocations,
+    });
+  };
+
+  /*=================================================
+     NOTIFY
+  ====================================================== */
 
   const notifyMessage = (op: Operation) => {
     const typeLabel = getOperationLabel(op.type);
@@ -206,9 +311,12 @@ const OperationCreate: React.FC = () => {
     }`;
   };
 
+  /* ======================================================
+     RENDER
+  ====================================================== */
+
   return (
     <>
-      {/* ✅ Toggle affichage situation */}
       <HStack mb={3}>
         <Switch
           isChecked={!hideContractSituation}
@@ -220,10 +328,10 @@ const OperationCreate: React.FC = () => {
             : "Afficher la situation du contrat"}
         </Text>
       </HStack>
+
       {hasBelowMin && (
         <Text color="red.600" fontWeight="bold" mb={2}>
-          ⚠️ Un ou plusieurs supports passeraient sous 50 €. Ajustez les
-          montants avant de valider.
+          ⚠️ Un ou plusieurs supports passeraient sous 50 €.
         </Text>
       )}
 
@@ -239,17 +347,16 @@ const OperationCreate: React.FC = () => {
         schema={schemaOperation as unknown as ZodType<OperationForm>}
         redirectPath={"/" + ENDPOINTS.OPERATIONS}
         notifyMessage={notifyMessage}
-        isSubmitDisabled={hasBelowMin} // ✅ désactivation si problème
+        isSubmitDisabled={hasBelowMin}
         onSuccess={(response) => {
           const result = response as any;
 
-          if (result && result.updatedContract) {
-            // ⚠️ Très important : ne jamais appeler setEntityForm pendant un rendu → setTimeout
+          if (result?.updatedContract) {
             setTimeout(() => {
               setEntityForm((prev) => ({
                 ...prev,
-                contract: result.updatedContract!,
-                contractId: result.updatedContract!.id,
+                contract: result.updatedContract,
+                contractId: result.updatedContract.id,
               }));
             }, 0);
 

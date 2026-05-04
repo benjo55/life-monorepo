@@ -1,13 +1,7 @@
 // entities/Operation.ts
-import {
-  AdvanceDetailDto,
-  ArbitrageDetailDto,
-  PaymentDetailDto,
-  WithdrawalDetailDto,
-} from "../dtos/OperationDtos";
 import Contract from "./Contract";
-import Compartment from "./Compartment";
 import { OperationSupportAllocation } from "./OperationSupportAllocation";
+import { OperationDetails } from "./OperationDetails";
 
 export default interface Operation {
   id: number;
@@ -16,24 +10,17 @@ export default interface Operation {
   contractId: number;
   contract?: Contract; // ✅ ajout de l'objet complet
 
-  // 🔗 Compartiment lié (optionnel)
-  compartmentId?: number | null;
-  compartment?: Compartment; // ✅ ajout de l'objet complet
-
   // Type & statut
   type: string; // Enum OperationType
   status: string; // Enum OperationStatus
 
   // Données génériques
   operationDate: Date;
+  executionDate?: Date | null;
   amount?: number | null;
   currency: string;
 
-  // Détails spécifiques selon type d’opération
-  withdrawalDetail?: WithdrawalDetailDto;
-  arbitrageDetail?: ArbitrageDetailDto;
-  advanceDetail?: AdvanceDetailDto;
-  paymentDetail?: PaymentDetailDto;
+  details: OperationDetails;
 
   //Allocation
   allocations: OperationSupportAllocation[];

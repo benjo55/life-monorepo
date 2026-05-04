@@ -30,6 +30,8 @@ interface Props {
   netInvested?: number;
   currentValue?: number;
   performancePercent?: number;
+  totalSwitches?: number;
+  totalSwitchesAmount?: number;
 }
 
 const MotionBox = motion.create(Box);
@@ -45,6 +47,8 @@ const ContractFinancialStats = ({
   netInvested = 0,
   currentValue = 0,
   performancePercent = 0,
+  totalSwitches = 0,
+  totalSwitchesAmount = 0,
 }: Props) => {
   const effectivePaid = paidExecuted ?? totalPayments;
   const pendingPaid = paidPending ?? 0;
@@ -107,6 +111,17 @@ const ContractFinancialStats = ({
               <StatNumber color="red.500" fontSize="xl">
                 {formatEuro(totalWithdrawals)}
               </StatNumber>
+            </Stat>
+
+            {/* --- Arbitrages --- */}
+            <Stat>
+              <StatLabel color={textColor}>Arbitrages</StatLabel>
+              <StatNumber color="purple.500" fontSize="xl">
+                {formatEuro(totalSwitchesAmount)}
+              </StatNumber>
+              <StatHelpText>
+                {totalSwitches} opération{totalSwitches > 1 ? "s" : ""}
+              </StatHelpText>
             </Stat>
 
             {/* --- Net investi --- */}
@@ -219,6 +234,13 @@ const ContractFinancialStats = ({
               </Text>
               <Text color="blue.500" fontWeight="bold">
                 {formatEuro(netInvested)}
+              </Text>
+            </HStack>
+
+            <HStack justify="space-between">
+              <Text color="purple.400">Arbitrages ({totalSwitches})</Text>
+              <Text color="purple.400" fontWeight="bold">
+                {formatEuro(totalSwitchesAmount)}
               </Text>
             </HStack>
 

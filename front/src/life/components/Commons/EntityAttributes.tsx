@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FieldValues } from "react-hook-form";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { StoreApi, UseBoundStore } from "zustand";
 import { notifyAction } from "../../functions/functions";
 import useEntityUpdate from "../../hooks/useEntityUpdate";
@@ -23,7 +23,7 @@ type EntityAttributesProps<T, TForm extends FieldValues> = {
   onDeleteCallback: () => void;
   onUpdateCallback?: (entity: T) => void;
   customActions?: { label: string; action: () => void }[]; // Nouvelle prop
-  schema: Zod.Schema<TForm>; // Nouvelle prop
+  schema: z.ZodSchema<TForm>; // Nouvelle prop
   customLabel?: string;
   formatEntity?: (form: TForm) => any;
   isSubmitDisabled?: boolean;
@@ -61,7 +61,7 @@ const EntityAttributes = <T extends { id: number }, TForm extends FieldValues>({
   } = store();
 
   const [validationErrors, setValidationErrors] = useState<string[] | null>(
-    null
+    null,
   );
   const entityUpdate = useEntityUpdate<T>(
     entity.id,
@@ -71,7 +71,7 @@ const EntityAttributes = <T extends { id: number }, TForm extends FieldValues>({
     () => {
       notifyAction(formatNotification(entityForm));
       setEntityId(0);
-    }
+    },
   );
 
   const handleEditFormSubmit = (formData: TForm) => {
@@ -91,7 +91,7 @@ const EntityAttributes = <T extends { id: number }, TForm extends FieldValues>({
       if (error instanceof ZodError) {
         // 🔥 Formatage des erreurs de validation
         const formattedErrors = error.issues.map(
-          (issue) => `🦄 ${issue.message} (donnée : ${issue.path})`
+          (issue) => `🦄 ${issue.message} (donnée : ${issue.path})`,
         );
         setValidationErrors(formattedErrors);
       } else if (error instanceof Error) {

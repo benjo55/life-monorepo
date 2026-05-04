@@ -1,20 +1,23 @@
 import {
   calculateAgeWithMonths,
   convertToDatetimeLocalFormat,
-  dateFrench,
 } from "../../../common/functions/functions";
 import { Pays } from "../../datas/dataPays";
 import { PersonForm } from "../../datas/dataPersons";
 import { roles } from "../../entities/enums/roles";
 import Person from "../../entities/Person";
-import { formatPhoneNumber, parseObject } from "../../functions/functions";
+import {
+  formatDateTimeFr,
+  formatPhoneNumber,
+  parseObject,
+} from "../../functions/functions";
 import { roleStatusRules } from "../../schemas/schemaPerson";
 import { Action } from "../../services/constants";
 import FullAddressPopover from "../Commons/FullAddressDetails";
 import { FormProps } from "../Commons/interfaces";
 
 export const generatePersonFieldsRead = (
-  entity: Person
+  entity: Person,
 ): FormProps["fields"] => [
   {
     id: "firstName",
@@ -31,7 +34,7 @@ export const generatePersonFieldsRead = (
   {
     id: "birthDate",
     label: "Date de naissance",
-    value: dateFrench(entity.birthDate) || "",
+    value: formatDateTimeFr(entity.birthDate) || "",
     group: "🌈 Etat civil",
   },
   {
@@ -145,7 +148,7 @@ export const generatePersonFieldsEdit = (
   entityForm: PersonForm,
   isSameAddress: boolean,
   action: Action,
-  handleCheckboxChange: (values: string[]) => void
+  handleCheckboxChange: (values: string[]) => void,
 ): FormProps["fields"] => [
   {
     id: "firstName",
@@ -201,7 +204,7 @@ export const generatePersonFieldsEdit = (
         ? roles.beneficiary
         : entityForm.role,
     items: Object.values(roles).sort((a, b) =>
-      a.localeCompare(b, "fr", { ignorePunctuation: true })
+      a.localeCompare(b, "fr", { ignorePunctuation: true }),
     ),
     group: "🌟 Rôle Fonctionnel",
   },
@@ -213,7 +216,7 @@ export const generatePersonFieldsEdit = (
     items:
       entityForm.role && roleStatusRules[entityForm.role]
         ? roleStatusRules[entityForm.role].sort((a, b) =>
-            a.localeCompare(b, "fr", { ignorePunctuation: true })
+            a.localeCompare(b, "fr", { ignorePunctuation: true }),
           )
         : [],
     group: "🌟 Rôle Fonctionnel",

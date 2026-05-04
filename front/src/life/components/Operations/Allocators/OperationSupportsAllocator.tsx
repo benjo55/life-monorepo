@@ -1,34 +1,66 @@
-import Contract from "../../../entities/Contract";
-import { OperationSupportAllocation } from "../../../entities/OperationSupportAllocation";
-import PaymentSupportAllocator from "./Payment/PaymentSupportAllocator";
+import ContributionSupportAllocator from "./Contribution/ContributionSupportAllocator";
 import WithdrawalSupportAllocator from "./Withdrawal/WithdrawalSupportAllocator";
+import ArbitrageSupportAllocator from "./Arbitrage/ArbitrageSupportAllocator";
+
+import Contract from "../../../entities/Contract";
+import { OperationType } from "../../../utils/operationLabels";
+import { OperationCategory } from "./OperationCore/operation.types";
+import { getOperationCategory } from "./OperationCore/operation.category";
+import { OperationForm } from "../../../datas/dataOperations";
+
+/* =========================================================
+   TYPES
+========================================================= */
 
 interface Props {
-  operationType: string;
   contract: Contract;
-  onAllocationsChange?: (allocations: OperationSupportAllocation[]) => void;
+  operationType: OperationType;
+  entityForm: OperationForm;
+  setEntityForm: (form: OperationForm) => void;
 }
 
-const withdrawalTypes = [
-  "PartialWithdrawal",
-  "ScheduledWithdrawal",
-  "TotalWithdrawal",
-] as const;
+/* =========================================================
+   MAP CATEGORY → COMPONENT
+========================================================= */
 
-const paymentTypes = ["InitialPayment", "Payment", "ScheduledPayment"] as const;
+type AllocatorProps = Props;
 
-const OperationSupportsAllocator: React.FC<Props> = (props) => {
-  const { operationType } = props;
+const allocatorMap: Partial<
+  Record<OperationCategory, React.FC<AllocatorProps>>
+> = {
+  [OperationCategory.INVEST]: ContributionSupportAllocator,
+  [OperationCategory.DIVEST]: WithdrawalSupportAllocator,
+  [OperationCategory.ARBITRAGE]: ArbitrageSupportAllocator,
+};
 
-  if (withdrawalTypes.includes(operationType as any)) {
-    return <WithdrawalSupportAllocator {...props} />;
+/* =========================================================
+   COMPONENT
+========================================================= */
+
+const OperationSupportsAllocator: React.FC<Props> = ({
+  operationType,
+  contract,
+  entityForm,
+  setEntityForm,
+}) => {
+  const category = getOperationCategory(operationType);
+  const Allocator = allocatorMap[category];
+
+  if (!Allocator) {
+    console.warn(
+      `[OperationSupportsAllocator] No allocator for category: ${category} (type: ${operationType})`,
+    );
+    return null;
   }
 
-  if (paymentTypes.includes(operationType as any)) {
-    return <PaymentSupportAllocator {...props} />;
-  }
-
-  return null;
+  return (
+    <Allocator
+      contract={contract}
+      operationType={operationType}
+      entityForm={entityForm}
+      setEntityForm={setEntityForm}
+    />
+  );
 };
 
 export default OperationSupportsAllocator;

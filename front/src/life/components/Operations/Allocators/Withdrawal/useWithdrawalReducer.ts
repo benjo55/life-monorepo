@@ -1,98 +1,72 @@
-import { useReducer } from "react";
-import {
-  WithdrawalState,
-  WithdrawalScope,
-  WithdrawalInputMode,
-} from "./withdrawal.types";
-import { OperationSupportAllocation } from "../../../../entities/OperationSupportAllocation";
+import { OperationCategory } from "../OperationCore/operation.types";
+import { withdrawalStrategy } from "./withdrawal.strategy";
+import { useBaseAllocationReducer } from "../OperationCore/useBaseAllocationReducer";
+import { WithdrawalState } from "./withdrawal.types";
+import { cloneCompartments } from "../OperationCore/allocation.utils";
+import { applyProportionalWeights } from "../OperationCore/operation.weights";
+import { applyManualSupportUpdate } from "../OperationCore/operation.manual.helpers";
+import { resetOperationState } from "../OperationCore/operation.reset";
+import { resetWithdrawalSupport } from "./withdrawal.reset";
 
-type WithdrawalAction =
-  | { type: "SET_SCOPE"; payload: WithdrawalScope }
-  | { type: "SET_INPUT_MODE"; payload: WithdrawalInputMode }
-  | { type: "SET_AMOUNT"; payload: number }
-  | { type: "SET_PERCENTAGE"; payload: number }
-  | { type: "SET_COMPARTMENT"; payload: number }
-  | { type: "SET_SUPPORT"; payload: number }
-  | { type: "APPLY_PRORATA"; payload: OperationSupportAllocation[] }
-  | { type: "SET_ALLOCATIONS"; payload: OperationSupportAllocation[] }
-  | { type: "SET_VALIDATION_ERRORS"; payload: string[] };
+export function useWithdrawalReducer(initialState: WithdrawalState) {
+  return useBaseAllocationReducer(
+    initialState,
+    OperationCategory.DIVEST, // ✅
 
-const reducer = (
-  state: WithdrawalState,
-  action: WithdrawalAction,
-): WithdrawalState => {
-  switch (action.type) {
-    case "SET_SCOPE":
-      return {
-        ...state,
-        scope: action.payload,
-        selectedCompartmentId: undefined,
-        selectedSupportId: undefined,
-        allocations: [],
-        validationErrors: [],
-      };
+    withdrawalStrategy,
 
-    case "SET_INPUT_MODE":
-      return {
-        ...state,
-        inputMode: action.payload,
-        validationErrors: [],
-      };
+    (state, action, engine) => {
+      switch (action.type) {
+        case "SET_SUPPORT_AMOUNT":
+          return applyManualSupportUpdate(
+            state,
+            action.payload,
+            withdrawalStrategy,
+            OperationCategory.DIVEST, // ✅
+          );
 
-    case "SET_AMOUNT":
-      return {
-        ...state,
-        amount: action.payload,
-        validationErrors: [],
-      };
+        case "SET_TOTAL_AMOUNT": {
+          const { amount, selectedCompartmentId } = action.payload;
 
-    case "SET_PERCENTAGE":
-      return {
-        ...state,
-        percentage: action.payload,
-        validationErrors: [],
-      };
+          const compartments = applyProportionalWeights(
+            cloneCompartments(state.compartments),
+            selectedCompartmentId,
+          );
 
-    case "SET_COMPARTMENT":
-      return {
-        ...state,
-        selectedCompartmentId: action.payload,
-        selectedSupportId: undefined,
-        allocations: [],
-        validationErrors: [],
-      };
+          const result = engine.compute({
+            category: OperationCategory.DIVEST, // ✅
+            compartments,
+            summary: {
+              ...state.summary,
+              totalAmount: amount,
+            },
+          });
 
-    case "SET_SUPPORT":
-      return {
-        ...state,
-        selectedSupportId: action.payload,
-        allocations: [],
-        validationErrors: [],
-      };
+          if (!amount) {
+            const reset = resetOperationState(
+              state.compartments,
+              state.summary,
+              { resetSupport: resetWithdrawalSupport },
+            );
 
-    case "APPLY_PRORATA":
-      return {
-        ...state,
-        allocations: action.payload,
-      };
+            return {
+              ...state,
+              ...reset,
+              validationErrors: [],
+            };
+          }
 
-    case "SET_ALLOCATIONS":
-      return {
-        ...state,
-        allocations: action.payload,
-      };
+          return {
+            ...state,
+            compartments: result.compartments,
+            summary: result.summary,
+            validationErrors: result.validationErrors ?? [],
+          };
+        }
 
-    case "SET_VALIDATION_ERRORS":
-      return {
-        ...state,
-        validationErrors: action.payload,
-      };
-
-    default:
-      return state;
-  }
-};
-
-export const useWithdrawalReducer = (initialState: WithdrawalState) => {
-  return useReducer(reducer, initialState);
-};
+        default:
+          return null;
+      }
+    },
+  );
+}

@@ -91,15 +91,15 @@ const MyInput = <T extends FieldValues>({
   });
 
   const [selectedAddress, setSelectedAddress] = useState<string | null>(
-    String(value) || null
+    String(value) || null,
   );
 
   const [selectedGeoJSON, setSelectedGeoJSON] = useState<any | null>(
-    value || null
+    value || null,
   );
 
   const [selectedCityJSON, setSelectedCityJSON] = useState<any | null>(
-    value || null
+    value || null,
   );
 
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(showDescriptions);
@@ -197,7 +197,7 @@ const MyInput = <T extends FieldValues>({
             <option key={item.value ?? index} value={item.value}>
               {item.label}
             </option>
-          )
+          ),
         )
       ) : (
         <option value="">No options available</option>
@@ -570,13 +570,13 @@ const MyInput = <T extends FieldValues>({
         width="100%"
       >
         <Box
-          flex={{ base: "100%", md: "30%" }}
+          flex={{ base: "100%", md: "15%" }}
           textAlign="left"
           fontWeight="bold"
         >
           {label}
         </Box>
-        <Box flex={{ base: "100%", md: "70%" }} width="100%">
+        <Box flex={{ base: "100%", md: "85%" }} width="100%">
           {renderComponent()}
 
           {showDescriptions && description && (
@@ -601,10 +601,10 @@ const MyInput = <T extends FieldValues>({
                     descriptionVariant === "error"
                       ? "error"
                       : descriptionVariant === "warning"
-                      ? "warning"
-                      : descriptionVariant === "success"
-                      ? "success"
-                      : "info"
+                        ? "warning"
+                        : descriptionVariant === "success"
+                          ? "success"
+                          : "info"
                   }
                   mt={2}
                   borderRadius="md"

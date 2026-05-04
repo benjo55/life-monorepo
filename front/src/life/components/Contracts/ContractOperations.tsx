@@ -65,7 +65,7 @@ const ContractOperations = () => {
     baseLife,
     ENDPOINTS.OPERATIONS,
     CACHE_KEYS.OPERATIONS,
-    () => {}
+    () => {},
   );
 
   const hoverBg = colorMode === "light" ? "gray.100" : "gray.700";
@@ -73,7 +73,7 @@ const ContractOperations = () => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [selectedOperation, setSelectedOperation] = useState<Operation | null>(
-    null
+    null,
   );
 
   const handleUpdate = (operation: Operation) => {
@@ -101,7 +101,7 @@ const ContractOperations = () => {
         onError: (error) => {
           console.error("Erreur lors de la suppression :", error);
           notifyAction(
-            `❌ Échec de la suppression de l’opération id ${selectedOperation.id}`
+            `❌ Échec de la suppression de l’opération id ${selectedOperation.id}`,
           );
           onClose();
         },
@@ -186,7 +186,7 @@ const ContractOperations = () => {
             .sort(
               (a, b) =>
                 new Date(a.operationDate).getTime() -
-                new Date(b.operationDate).getTime()
+                new Date(b.operationDate).getTime(),
             )
             .map((operation) => {
               const meta = operationLabels[operation.type] ?? {
@@ -198,8 +198,8 @@ const ContractOperations = () => {
                 signedAmount < 0
                   ? "red.500"
                   : signedAmount > 0
-                  ? "blue.500"
-                  : "gray.600";
+                    ? "blue.500"
+                    : "gray.600";
 
               return (
                 <ListItem
@@ -256,7 +256,7 @@ const ContractOperations = () => {
                               {
                                 style: "currency",
                                 currency: "EUR",
-                              }
+                              },
                             )}`
                           : signedAmount.toLocaleString("fr-FR", {
                               style: "currency",

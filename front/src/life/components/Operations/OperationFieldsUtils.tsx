@@ -10,34 +10,36 @@ import {
   Tr,
 } from "@chakra-ui/react";
 import { OperationForm } from "../../datas/dataOperations";
-import Compartment from "../../entities/Compartment";
 import Contract from "../../entities/Contract";
 import Operation from "../../entities/Operation";
 import SupportWithHoldings from "../../entities/SupportWithHoldings";
+import {
+  formatEuro,
+  formatNumberFr,
+  formatShares,
+  formatDateTimeFr,
+} from "../../functions/functions";
 import { Action, baseLife, ENDPOINTS } from "../../services/constants";
+import {
+  generateDetailsFieldsRead,
+  generateDetailsFieldsEdit,
+} from "./OperationDetailsFields";
 import { useFinancialSupportStore } from "../../storeEntity";
 import { RenderTypeahead } from "../../utils/helpers";
 import {
   getOperationLabel,
   getOperationStatusLabel,
+  operationLabels,
 } from "../../utils/operationLabels";
 import CurrencyMenu from "../Commons/Basic/CurrencyMenu";
 import { FormProps } from "../Commons/interfaces";
-import ContractSituationView from "../Contracts/ContractSituationView";
-import OperationSupportsAllocator from "./Allocators/OperationSupportsAllocator";
-import {
-  formatEuro,
-  formatNumberFr,
-  formatShares,
-} from "../../functions/functions";
-import { PaymentAmountDisplay } from "./PaymentAmountDisplay";
+import ContractSituationView from "../Contracts/ContractSituationView/ContractSituationView";
 
 // ------------------ LECTURE ------------------
 export const generateOperationFieldsRead = (
   entity: Operation,
   descriptions: Record<string, string> = {},
   contract?: Contract,
-  compartment?: Compartment,
   navigate?: (path: string) => void, // ✅ injection optionnelle depuis le parent
 ): FormProps["fields"] => {
   // Pour navigation vers la fiche support
@@ -56,19 +58,6 @@ export const generateOperationFieldsRead = (
       description: descriptions["ContractId"],
       group: "🔗 Liens",
     },
-    ...(entity.compartmentId
-      ? [
-          {
-            id: "compartmentId",
-            label: "Compartiment",
-            value: compartment
-              ? compartment.label
-              : `Compartiment #${entity.compartmentId}`,
-            description: descriptions["CompartmentId"],
-            group: "Opération",
-          },
-        ]
-      : []),
     {
       id: "type",
       label: "Type",
@@ -85,8 +74,8 @@ export const generateOperationFieldsRead = (
     },
     {
       id: "operationDate",
-      label: "Date",
-      value: entity.operationDate,
+      label: "Date d'effet",
+      value: formatDateTimeFr(entity.operationDate),
       description: descriptions["OperationDate"],
       group: "Opération",
     },
@@ -237,106 +226,8 @@ export const generateOperationFieldsRead = (
     });
   }
 
-  // --- Détails dynamiques ---
-  if (
-    entity.type === "PartialWithdrawal" ||
-    entity.type === "ScheduledWithdrawal" ||
-    entity.type === "TotalWithdrawal"
-  ) {
-    fields.push(
-      {
-        id: "withdrawal.grossAmount",
-        label: "Montant brut",
-        value: formatEuro(entity.withdrawalDetail?.grossAmount),
-        group: "📄 Rachat",
-      },
-      {
-        id: "withdrawal.isScheduled",
-        label: "Planifié ?",
-        value: entity.withdrawalDetail?.isScheduled ? "Oui" : "Non",
-        group: "📄 Rachat",
-      },
-      {
-        id: "withdrawal.frequency",
-        label: "Fréquence",
-        value: entity.withdrawalDetail?.frequency ?? "-",
-        group: "📄 Rachat",
-      },
-    );
-  }
-
-  if (entity.type === "Arbitrage") {
-    fields.push(
-      {
-        id: "arbitrage.fromSupportId",
-        label: "Support origine",
-        value: entity.arbitrageDetail?.fromSupportId,
-        group: "📄 Arbitrage",
-      },
-      {
-        id: "arbitrage.toSupportId",
-        label: "Support destination",
-        value: entity.arbitrageDetail?.toSupportId,
-        group: "📄 Arbitrage",
-      },
-      {
-        id: "arbitrage.percentage",
-        label: "Pourcentage",
-        value: entity.arbitrageDetail?.percentage,
-        group: "📄 Arbitrage",
-      },
-    );
-  }
-
-  if (entity.type === "Advance") {
-    fields.push(
-      {
-        id: "advance.amount",
-        label: "Montant",
-        value: entity.advanceDetail?.amount,
-        group: "📄 Avance",
-      },
-      {
-        id: "advance.interestRate",
-        label: "Taux d'intérêt",
-        value: entity.advanceDetail?.interestRate,
-        group: "📄 Avance",
-      },
-      {
-        id: "advance.maturityDate",
-        label: "Échéance",
-        value: entity.advanceDetail?.maturityDate,
-        group: "📄 Avance",
-      },
-    );
-  }
-
-  if (
-    entity.type === "InitialPayment" ||
-    entity.type === "ScheduledPayment" ||
-    entity.type === "FreePayment"
-  ) {
-    fields.push(
-      {
-        id: "payment.paymentMethod",
-        label: "Méthode de paiement",
-        value: entity.paymentDetail?.paymentMethod,
-        group: "📄 Paiement",
-      },
-      {
-        id: "payment.amount",
-        label: "Montant payé",
-        value: formatEuro(entity.paymentDetail?.amount) || "-",
-        group: "📄 Paiement",
-      },
-      {
-        id: "payment.frequency",
-        label: "Fréquence",
-        value: entity.paymentDetail?.frequency ?? "-",
-        group: "📄 Paiement",
-      },
-    );
-  }
+  // --- Détails ---
+  fields.push(...generateDetailsFieldsRead(entity.details));
 
   return fields.filter(Boolean) as FormProps["fields"];
 };
@@ -355,6 +246,7 @@ export const generateOperationFieldsEdit = (
     setMode: (val: "amount" | "percentage" | "shares") => void;
     allocations: {
       supportId: number;
+      compartmentId: number;
       amount?: number;
       percentage?: number;
       shares?: number;
@@ -363,6 +255,7 @@ export const generateOperationFieldsEdit = (
       React.SetStateAction<
         {
           supportId: number;
+          compartmentId: number;
           amount?: number;
           percentage?: number;
           shares?: number;
@@ -377,9 +270,10 @@ export const generateOperationFieldsEdit = (
     setWithdrawalMode: (
       m: "bySupport" | "byCompartment" | "byPercentage",
     ) => void;
+    allocatorComponent?: React.ReactNode;
   },
 ): FormProps["fields"] => {
-  const { setAllocations } = logic ?? {
+  const { allocatorComponent } = logic ?? {
     mode: "percentage",
     setMode: () => {},
     allocations: [],
@@ -388,47 +282,8 @@ export const generateOperationFieldsEdit = (
     onBelowMinChange: undefined,
     withdrawalMode: "bySupport",
     setWithdrawalMode: () => {},
+    allocatorComponent: null,
   };
-
-  const typeMap: Record<string, string> = {
-    "Versement initial": "InitialPayment",
-    "Versement programmé": "ScheduledPayment",
-    "Versement libre": "FreePayment",
-    "Rachat partiel": "PartialWithdrawal",
-    "Rachat programmé": "ScheduledWithdrawal",
-    "Rachat total": "TotalWithdrawal",
-    Arbitrage: "Arbitrage",
-    Avance: "Advance",
-    Succession: "Succession",
-    Donation: "Donation",
-    "Modification bénéficiaire": "BeneficiaryChange",
-    Nantissement: "Pledge",
-    "Conversion en rente": "ConversionToAnnuity",
-  };
-
-  // const statusMap: Record<string, string> = {
-  //   "En attente": "Pending",
-  //   Exécutée: "Executed",
-  //   Annulée: "Cancelled",
-  //   Échouée: "Failed",
-  // };
-
-  const frequencyOptions = [
-    "Hebdomadaire",
-    "Bi-mensuelle",
-    "Mensuelle",
-    "Trimestrielle",
-    "Semestrielle",
-    "Annuelle",
-  ];
-
-  const isWithdrawal =
-    entityForm.type === "PartialWithdrawal" ||
-    entityForm.type === "ScheduledWithdrawal" ||
-    entityForm.type === "TotalWithdrawal";
-
-  const hideCompartmentField =
-    isWithdrawal && logic?.withdrawalMode === "byCompartment";
 
   const fields: FormProps["fields"] = [
     {
@@ -452,7 +307,6 @@ export const generateOperationFieldsEdit = (
           setEntityForm({
             ...entityForm,
             contractId: item.id,
-            compartmentId: 0,
           });
         }
         setSelectedContractLabel?.(
@@ -477,41 +331,17 @@ export const generateOperationFieldsEdit = (
       description: descriptions["ContractId"],
       group: "🔗 Lien contrat",
     },
-
-    ...(contract?.compartments?.length && !hideCompartmentField
-      ? [
-          {
-            id: "compartmentId",
-            label: "Compartiment",
-            type: "select",
-            placeholder: "Choisir un compartiment",
-            items: contract.compartments.map((c: Compartment) => ({
-              label: c.isDefault ? `${c.label} (Global)` : c.label,
-              value: c.id,
-            })),
-            valueType: "number",
-            value:
-              entityForm.compartmentId !== undefined
-                ? String(entityForm.compartmentId)
-                : String(
-                    contract.compartments.find((c) => c.isDefault)?.id ?? 0,
-                  ),
-            description: descriptions["CompartmentId"],
-            group: "📂 Compartiment",
-          } as FormProps["fields"][number],
-        ]
-      : []),
   ];
 
   // -------------------- Type d'opération dynamique --------------------
-  const allTypes = Object.entries(typeMap).map(([fr, en]) => ({
-    value: en,
-    label: fr,
+  const allTypes = Object.entries(operationLabels).map(([value, config]) => ({
+    value,
+    label: config.label,
   }));
 
   const filteredTypes = logic?.hasExistingOps
-    ? allTypes // ✅ toutes les opérations disponibles
-    : allTypes.filter((t) => t.value === "InitialPayment"); // 🚫 seulement versement initial
+    ? allTypes.filter((t) => t.value !== "InitialPayment") // ❌ on retire InitialPayment
+    : allTypes.filter((t) => t.value === "InitialPayment"); // ✅ uniquement InitialPayment
 
   fields.push({
     id: "type",
@@ -531,31 +361,31 @@ export const generateOperationFieldsEdit = (
       value: entityForm.operationDate,
       group: "⚙️ Opération",
     },
-    {
-      id: "amount",
-      label: "Montant",
-      type: "number",
-      value: entityForm.amount ?? undefined,
-      highlightBorder: true,
-      onChange: (event) => {
-        const target = event.target as HTMLInputElement;
-        const val = Number(target.value) || 0;
+    // {
+    //   id: "amount",
+    //   label: "Montant",
+    //   type: "number",
+    //   value: entityForm.amount ?? undefined,
+    //   highlightBorder: true,
+    //   onChange: (event) => {
+    //     const target = event.target as HTMLInputElement;
+    //     const val = Number(target.value) || 0;
 
-        if (setEntityForm) {
-          setEntityForm({
-            ...entityForm,
-            amount: val,
-            withdrawalDetail: entityForm.withdrawalDetail
-              ? {
-                  ...entityForm.withdrawalDetail,
-                  grossAmount: val, // ✅ asservi automatiquement
-                }
-              : entityForm.withdrawalDetail,
-          });
-        }
-      },
-      group: "⚙️ Opération",
-    },
+    //     if (setEntityForm) {
+    //       setEntityForm({
+    //         ...entityForm,
+    //         amount: val,
+    //         withdrawalDetail: entityForm.withdrawalDetail
+    //           ? {
+    //               ...entityForm.withdrawalDetail,
+    //               grossAmount: val, // ✅ asservi automatiquement
+    //             }
+    //           : entityForm.withdrawalDetail,
+    //       });
+    //     }
+    //   },
+    //   group: "⚙️ Opération",
+    // },
     {
       id: "currency",
       label: "Devise",
@@ -590,161 +420,14 @@ export const generateOperationFieldsEdit = (
       id: "allocations",
       label: "Répartition supports",
       type: "react",
-      value: contract ? (
-        <OperationSupportsAllocator
-          operationType={entityForm.type}
-          contract={contract}
-          onAllocationsChange={setAllocations}
-        />
-      ) : null,
+      value: allocatorComponent ?? null,
       group: "💰 Supports",
     },
   );
 
-  // --- Détails Retraits ---
-  if (
-    entityForm.type === "PartialWithdrawal" ||
-    entityForm.type === "ScheduledWithdrawal" ||
-    entityForm.type === "TotalWithdrawal"
-  ) {
-    fields.push(
-      {
-        id: "withdrawalDetail.grossAmount",
-        label: "Montant brut",
-        type: "number",
-        value: entityForm.withdrawalDetail?.grossAmount,
-        group: "📄 Détail rachat",
-      },
-      {
-        id: "withdrawalDetail.isScheduled",
-        label: "Planifié ?",
-        type: "checkbox",
-        value: entityForm.withdrawalDetail?.isScheduled,
-        readonly: true,
-        group: "📄 Détail rachat",
-      },
-    );
-
-    if (entityForm.type === "ScheduledWithdrawal") {
-      fields.push(
-        {
-          id: "withdrawalDetail.startDate",
-          label: "Date de début",
-          type: "datetime-local",
-          value: entityForm.withdrawalDetail?.startDate,
-          group: "📄 Détail rachat",
-        },
-        {
-          id: "withdrawalDetail.frequency",
-          label: "Fréquence",
-          type: "select",
-          value: entityForm.withdrawalDetail?.frequency,
-          items: frequencyOptions,
-          group: "📄 Détail rachat",
-        },
-      );
-    }
-  }
-
-  // --- Arbitrage ---
-  if (entityForm.type === "Arbitrage") {
-    fields.push(
-      {
-        id: "arbitrageDetail.fromSupportId",
-        label: "Support origine",
-        type: "number",
-        value: entityForm.arbitrageDetail?.fromSupportId,
-        group: "📄 Détail arbitrage",
-      },
-      {
-        id: "arbitrageDetail.toSupportId",
-        label: "Support destination",
-        type: "number",
-        value: entityForm.arbitrageDetail?.toSupportId,
-        group: "📄 Détail arbitrage",
-      },
-      {
-        id: "arbitrageDetail.percentage",
-        label: "Pourcentage",
-        type: "number",
-        value: entityForm.arbitrageDetail?.percentage,
-        group: "📄 Détail arbitrage",
-      },
-    );
-  }
-
-  // --- Avance ---
-  if (entityForm.type === "Advance") {
-    fields.push(
-      {
-        id: "advanceDetail.amount",
-        label: "Montant avance",
-        type: "number",
-        value: entityForm.advanceDetail?.amount,
-        group: "📄 Détail avance",
-      },
-      {
-        id: "advanceDetail.interestRate",
-        label: "Taux d'intérêt",
-        type: "number",
-        value: entityForm.advanceDetail?.interestRate,
-        group: "📄 Détail avance",
-      },
-      {
-        id: "advanceDetail.maturityDate",
-        label: "Échéance",
-        type: "datetime-local",
-        value: entityForm.advanceDetail?.maturityDate,
-        group: "📄 Détail avance",
-      },
-    );
-  }
-
-  // --- Paiements ---
-  // --- Paiements ---
-  if (
-    entityForm.type === "InitialPayment" ||
-    entityForm.type === "ScheduledPayment" ||
-    entityForm.type === "FreePayment"
-  ) {
-    fields.push(
-      {
-        id: "paymentDetail.paymentMethod",
-        label: "Méthode de paiement",
-        type: "radio",
-        value: entityForm.paymentDetail?.paymentMethod ?? "Virement",
-        items: [
-          { value: "Virement", label: "Virement" },
-          { value: "Prélèvement", label: "Prélèvement" },
-          { value: "Carte Bancaire", label: "Carte Bancaire" },
-          { value: "Chèque", label: "Chèque" },
-        ],
-        onChangeRadio: (val: string) => {
-          if (setEntityForm) {
-            setEntityForm({
-              ...entityForm,
-              paymentDetail: {
-                ...(entityForm.paymentDetail ?? {}),
-                paymentMethod: val,
-              },
-            });
-          }
-        },
-        group: "📄 Détail paiement",
-      },
-      {
-        id: "paymentDetail.amount",
-        label: "Montant payé",
-        type: "react",
-        value: (
-          <PaymentAmountDisplay
-            amount={entityForm.amount ?? 0}
-            currency={entityForm.currency || "EUR"}
-          />
-        ),
-        group: "📄 Détail paiement",
-      },
-    );
+  // --- Détails ---
+  if (setEntityForm) {
+    fields.push(...generateDetailsFieldsEdit(entityForm, setEntityForm));
   }
 
   return fields;

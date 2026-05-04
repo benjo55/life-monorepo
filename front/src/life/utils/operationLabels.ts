@@ -10,6 +10,7 @@ export type OperationType =
   | "PartialWithdrawal"
   | "ScheduledWithdrawal"
   | "TotalWithdrawal"
+  | "ScheduledArbitrage"
   | "Arbitrage"
   | "Advance"
   | "Succession"
@@ -39,6 +40,7 @@ export const operationLabels: Record<
 
   // Autres opérations neutres
   Arbitrage: { label: "Arbitrage", sign: 0 },
+  ScheduledArbitrage: { label: "Arbitrage programmé", sign: 0 },
   Advance: { label: "Avance", sign: 0 },
   Succession: { label: "Succession", sign: 0 },
   Donation: { label: "Donation", sign: 0 },
@@ -52,7 +54,7 @@ export const operationLabels: Record<
  */
 export const operationLabelsFrToEn: Record<string, OperationType> =
   Object.fromEntries(
-    Object.entries(operationLabels).map(([en, { label }]) => [label, en])
+    Object.entries(operationLabels).map(([en, { label }]) => [label, en]),
   ) as Record<string, OperationType>;
 
 /**
@@ -88,3 +90,30 @@ export const operationStatusLabels: Record<string, string> = {
  */
 export const getOperationStatusLabel = (status: string): string =>
   operationStatusLabels[status] ?? status;
+
+export const getAllocationLabel = (type: OperationType): string => {
+  switch (type) {
+    // 💰 VERSEMENTS
+    case "InitialPayment":
+    case "ScheduledPayment":
+    case "FreePayment":
+      return "Montant du versement";
+
+    // 💸 RACHATS
+    case "PartialWithdrawal":
+    case "ScheduledWithdrawal":
+    case "TotalWithdrawal":
+      return "Montant du rachat";
+
+    // 🔁 ARBITRAGES
+    case "Arbitrage":
+    case "ScheduledArbitrage":
+      return "Montant arbitrage";
+
+    default:
+      return "Montant";
+  }
+};
+
+export const isArbitrageOperation = (type: OperationType) =>
+  type === "Arbitrage" || type === "ScheduledArbitrage";

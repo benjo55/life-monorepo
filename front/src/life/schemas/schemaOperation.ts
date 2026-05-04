@@ -1,11 +1,160 @@
 import { z } from "zod";
 
+/* -------------------------------------------------------
+   PAYMENT
+   tous les champs des sous-modes sont regroupés ici
+   (mode discrimine le moyen de règlement)
+------------------------------------------------------- */
+
+const paymentDetailsTransferSchema = z.object({
+  kind: z.literal("payment"),
+  mode: z.literal("transfer"),
+  sourceOfFunds: z.string().nullable().optional(),
+  bankReference: z.string().nullable().optional(),
+  frequency: z.string().nullable().optional(),
+  startDate: z.coerce.date().nullable().optional(),
+});
+
+const paymentDetailsCheckSchema = z.object({
+  kind: z.literal("payment"),
+  mode: z.literal("check"),
+  checkNumber: z.string().nullable().optional(),
+  issuerName: z.string().nullable().optional(),
+  depositDate: z.coerce.date().nullable().optional(),
+});
+
+const paymentDetailsSepaSchema = z.object({
+  kind: z.literal("payment"),
+  mode: z.literal("sepa"),
+  mandateId: z.string().nullable().optional(),
+  ibanMasked: z.string().nullable().optional(),
+  creditorId: z.string().nullable().optional(),
+  sequenceType: z.enum(["OOFF", "FRST", "RCUR", "FNAL"]).optional(),
+  frequency: z.string().nullable().optional(),
+  startDate: z.coerce.date().nullable().optional(),
+});
+
+// discriminatedUnion sur "mode" pour un parsing fiable
+const paymentDetailsSchema = z.discriminatedUnion("mode", [
+  paymentDetailsTransferSchema,
+  paymentDetailsCheckSchema,
+  paymentDetailsSepaSchema,
+]);
+
+/* -------------------------------------------------------
+   WITHDRAWAL
+   mode discrimine ponctuel vs programmé
+------------------------------------------------------- */
+
+const withdrawalOneShotSchema = z.object({
+  kind: z.literal("withdrawal"),
+  mode: z.literal("oneShot"),
+  grossAmount: z.number().min(0).optional(),
+  taxOption: z.enum(["PFU", "IR"]).optional(),
+  reason: z.string().nullable().optional(),
+  allocationMode: z
+    .enum(["bySupport", "byCompartment", "byPercentage"])
+    .optional(),
+});
+
+const withdrawalScheduledSchema = z.object({
+  kind: z.literal("withdrawal"),
+  mode: z.literal("scheduled"),
+  grossAmount: z.number().min(0),
+  frequency: z.enum(["monthly", "quarterly", "yearly"]),
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date().nullable().optional(),
+  revaluationRate: z.number().optional(),
+  taxOption: z.enum(["PFU", "IR"]).optional(),
+  allocationMode: z
+    .enum(["bySupport", "byCompartment", "byPercentage"])
+    .optional(),
+});
+
+// discriminatedUnion sur "mode" pour un parsing fiable
+const withdrawalDetailsSchema = z.discriminatedUnion("mode", [
+  withdrawalOneShotSchema,
+  withdrawalScheduledSchema,
+]);
+
+/* -------------------------------------------------------
+   ARBITRAGE
+   paramètres métier uniquement (montants dans allocations)
+------------------------------------------------------- */
+
+const arbitrageDetailsSchema = z.object({
+  kind: z.literal("arbitrage"),
+  mode: z.enum(["manual", "auto"]).optional(),
+  motive: z.string().nullable().optional(),
+  rebalancePolicy: z.enum(["none", "equalizeTargets"]).optional(),
+});
+
+/* -------------------------------------------------------
+   UNION CENTRALE
+   Schémas aplatis par kind — tous les champs de chaque mode
+   sont fusionnés et rendus optionnels pour la validation
+   formulaire. La discrimination fine (mode) est gérée par
+   les types TypeScript et la logique UI.
+------------------------------------------------------- */
+
+const paymentFlatSchema = z.object({
+  kind: z.literal("payment"),
+  mode: z.enum(["transfer", "check", "sepa"]).default("transfer"),
+  // transfer
+  sourceOfFunds: z.string().nullable().optional(),
+  bankReference: z.string().nullable().optional(),
+  // check
+  checkNumber: z.string().nullable().optional(),
+  issuerName: z.string().nullable().optional(),
+  depositDate: z.coerce.date().nullable().optional(),
+  // sepa
+  mandateId: z.string().nullable().optional(),
+  ibanMasked: z.string().nullable().optional(),
+  creditorId: z.string().nullable().optional(),
+  sequenceType: z.enum(["OOFF", "FRST", "RCUR", "FNAL"]).nullable().optional(),
+  // transfer + sepa
+  frequency: z.string().nullable().optional(),
+  startDate: z.coerce.date().nullable().optional(),
+});
+
+const withdrawalFlatSchema = z.object({
+  kind: z.literal("withdrawal"),
+  mode: z.enum(["oneShot", "scheduled"]).default("oneShot"),
+  grossAmount: z.number().min(0).optional(),
+  taxOption: z.enum(["PFU", "IR"]).optional(),
+  reason: z.string().nullable().optional(),
+  allocationMode: z
+    .enum(["bySupport", "byCompartment", "byPercentage"])
+    .optional(),
+  // scheduled only
+  frequency: z.enum(["monthly", "quarterly", "yearly"]).optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().nullable().optional(),
+  revaluationRate: z.number().optional(),
+});
+
+export const operationDetailsSchema = z
+  .discriminatedUnion("kind", [
+    paymentFlatSchema,
+    withdrawalFlatSchema,
+    arbitrageDetailsSchema,
+  ])
+  .nullable()
+  .optional()
+  .transform((v) => v ?? null);
+
+// exports des sous-schémas granulaires (pour tests ou réutilisation)
+export { paymentDetailsSchema, withdrawalDetailsSchema };
+
 // 🔹 Allocation sur supports pour une opération
 export const operationSupportAllocationSchema = z.object({
   id: z.number().optional(),
   operationId: z.number().optional(),
   supportId: z.number({
     required_error: "Un support financier doit être sélectionné",
+  }),
+  compartmentId: z.number({
+    required_error: "Le compartiment est obligatoire",
   }),
   amount: z
     .preprocess(
@@ -21,6 +170,8 @@ export const operationSupportAllocationSchema = z.object({
     )
     .nullable()
     .optional(),
+
+  flow: z.enum(["SOURCE", "TARGET"]).optional(),
 
   // 🆕 Champs pour la VL mémorisée
   navAtOperation: z
@@ -41,44 +192,12 @@ export const operationSupportAllocationSchema = z.object({
   support: z.any().optional(), // objet enrichi pour l’UI
 });
 
-// 🔹 Détails Retrait
-export const withdrawalDetailSchema = z.object({
-  grossAmount: z.number().min(0).optional(),
-  isScheduled: z.boolean().default(false).optional(),
-  frequency: z.string().nullable().optional(),
-  startDate: z.coerce.date().nullable().optional(), // ✅ ajout
-});
-
-// 🔹 Détails Arbitrage
-export const arbitrageDetailSchema = z.object({
-  fromSupportId: z.number().min(1).optional(),
-  toSupportId: z.number().min(1).optional(),
-  percentage: z.number().min(1).max(100).optional(),
-});
-
-// 🔹 Détails Avance
-export const advanceDetailSchema = z.object({
-  amount: z.number().min(0).optional(),
-  interestRate: z.number().min(0).optional(),
-  maturityDate: z.coerce.date().optional(),
-});
-
-// 🔹 Détails Versement
-export const paymentDetailSchema = z.object({
-  paymentMethod: z.string().min(2).optional().nullable(),
-  frequency: z.string().nullable().optional(),
-  startDate: z.coerce.date().nullable().optional(), // ✅ ajout
-  sourceOfFunds: z.string().nullable().optional(),
-  amount: z.number().min(0).optional(),
-});
-
 // 🔹 Opération
 const schemaOperation = z
   .object({
     contractId: z
       .number({ required_error: "Un contrat doit être sélectionné" })
       .min(1),
-    compartmentId: z.number().nullable().optional(),
 
     type: z.string({ required_error: "Le type d'opération est obligatoire" }),
     status: z.string().min(2, "Statut obligatoire"),
@@ -86,11 +205,7 @@ const schemaOperation = z
     operationDate: z.coerce.date(),
     amount: z.number().nullable().optional(),
     currency: z.string().min(3, "La devise est obligatoire"),
-
-    withdrawalDetail: withdrawalDetailSchema.nullable().optional(),
-    arbitrageDetail: arbitrageDetailSchema.nullable().optional(),
-    advanceDetail: advanceDetailSchema.nullable().optional(),
-    paymentDetail: paymentDetailSchema.nullable().optional(),
+    details: operationDetailsSchema.default(null),
 
     allocations: z.array(operationSupportAllocationSchema).default([]),
 
@@ -136,122 +251,6 @@ const schemaOperation = z
             "Toutes les allocations doivent être exprimées soit en % soit en montants",
         });
       }
-    }
-    switch (data.type) {
-      // 🔹 Rachats
-      case "ScheduledWithdrawal":
-        if (!data.withdrawalDetail) {
-          ctx.addIssue({
-            path: ["withdrawalDetail"],
-            code: z.ZodIssueCode.custom,
-            message:
-              "Les détails de retrait sont obligatoires pour un rachat programmé",
-          });
-        } else {
-          if (data.withdrawalDetail.grossAmount === undefined) {
-            ctx.addIssue({
-              path: ["withdrawalDetail.grossAmount"],
-              code: z.ZodIssueCode.custom,
-              message: "Le montant brut est obligatoire",
-            });
-          }
-          if (!data.withdrawalDetail.startDate) {
-            ctx.addIssue({
-              path: ["withdrawalDetail.startDate"],
-              code: z.ZodIssueCode.custom,
-              message:
-                "La date de début est obligatoire pour un rachat programmé",
-            });
-          }
-        }
-        break;
-
-      case "PartialWithdrawal":
-      case "TotalWithdrawal":
-        // ❌ aucun withdrawalDetail requis
-        break;
-
-      // 🔹 Arbitrage
-      case "Arbitrage":
-        if (!data.arbitrageDetail) {
-          ctx.addIssue({
-            path: ["arbitrageDetail"],
-            code: z.ZodIssueCode.custom,
-            message: "Les détails d'arbitrage sont obligatoires",
-          });
-        } else {
-          if (
-            data.arbitrageDetail.fromSupportId === undefined ||
-            data.arbitrageDetail.toSupportId === undefined ||
-            data.arbitrageDetail.percentage === undefined
-          ) {
-            ctx.addIssue({
-              path: ["arbitrageDetail"],
-              code: z.ZodIssueCode.custom,
-              message: "Tous les champs arbitrage sont obligatoires",
-            });
-          }
-        }
-        break;
-
-      // 🔹 Avance
-      case "Advance":
-        if (!data.advanceDetail) {
-          ctx.addIssue({
-            path: ["advanceDetail"],
-            code: z.ZodIssueCode.custom,
-            message: "Les détails d'avance sont obligatoires",
-          });
-        } else {
-          if (
-            data.advanceDetail.amount === undefined ||
-            data.advanceDetail.interestRate === undefined ||
-            data.advanceDetail.maturityDate === undefined
-          ) {
-            ctx.addIssue({
-              path: ["advanceDetail"],
-              code: z.ZodIssueCode.custom,
-              message: "Tous les champs avance sont obligatoires",
-            });
-          }
-        }
-        break;
-
-      // 🔹 Versements
-      case "InitialPayment":
-      case "ScheduledPayment":
-      case "FreePayment":
-        if (!data.paymentDetail) {
-          ctx.addIssue({
-            path: ["paymentDetail"],
-            code: z.ZodIssueCode.custom,
-            message: "Les détails de paiement sont obligatoires",
-          });
-        } else {
-          if (
-            !data.paymentDetail.paymentMethod ||
-            data.paymentDetail.amount === undefined
-          ) {
-            ctx.addIssue({
-              path: ["paymentDetail"],
-              code: z.ZodIssueCode.custom,
-              message:
-                "Le mode de paiement et le montant sont obligatoires pour un versement",
-            });
-          }
-          if (
-            data.type === "ScheduledPayment" &&
-            !data.paymentDetail.startDate
-          ) {
-            ctx.addIssue({
-              path: ["paymentDetail.startDate"],
-              code: z.ZodIssueCode.custom,
-              message:
-                "La date de début est obligatoire pour un versement programmé",
-            });
-          }
-        }
-        break;
     }
   });
 

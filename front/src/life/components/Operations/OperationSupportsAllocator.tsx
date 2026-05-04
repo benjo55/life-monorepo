@@ -630,7 +630,7 @@ const OperationSupportsAllocator = ({
                 </Pie>
 
                 <Tooltip
-                  formatter={(val: number | undefined) => formatEuro(val ?? 0)}
+                  formatter={(val) => formatEuro(Number(val ?? 0))}
                   labelFormatter={(label) => `Support : ${label}`}
                 />
                 <Legend />

@@ -23,8 +23,8 @@ export type PropertyTypes<T> = {
 export type NumberOfProperties<T> = keyof T extends never
   ? 0
   : keyof T extends infer K
-  ? K[]["length"]
-  : never;
+    ? K[]["length"]
+    : never;
 
 export interface EntityContext<T> {
   previousEntities: T[] | undefined;
@@ -64,7 +64,7 @@ export type EntityStore<T extends Entity> = {
 
 export const handleDelete = <T extends Entity>(
   endpoint: string,
-  store: UseBoundStore<StoreApi<EntityStore<T>>>
+  store: UseBoundStore<StoreApi<EntityStore<T>>>,
 ) => {
   const navigate = useNavigate();
 
@@ -76,7 +76,7 @@ export const handleDelete = <T extends Entity>(
 
 export const handleUpdate = <T extends Entity>(
   entity: T,
-  store: UseBoundStore<StoreApi<EntityStore<T>>>
+  store: UseBoundStore<StoreApi<EntityStore<T>>>,
 ) => {
   store.getState().setEntityId(entity.id);
   store.getState().setEntityForm({ ...entity });
@@ -94,7 +94,7 @@ export const parseObject = (object: string | null | undefined) => {
       "Erreur lors du parsing de l'objet :",
       error,
       "Valeur reçue :",
-      object
+      object,
     );
     return null; // 🔥 Retourne `null` au lieu de planter l'application
   }
@@ -102,7 +102,7 @@ export const parseObject = (object: string | null | undefined) => {
 
 export const areAddressesEqual = (
   address1: GeoJSONFeature | string | null,
-  address2: GeoJSONFeature | string | null
+  address2: GeoJSONFeature | string | null,
 ) => {
   return JSON.stringify(address1 || {}) === JSON.stringify(address2 || {});
 };
@@ -138,7 +138,7 @@ export function capitalizeName(input: string): string {
 }
 
 export const getCityLabelFromGeoJSON = (
-  geoJson: string | null | undefined
+  geoJson: string | null | undefined,
 ): string => {
   if (!geoJson) return "❌ inconnue";
   try {
@@ -150,12 +150,15 @@ export const getCityLabelFromGeoJSON = (
 };
 
 export function groupByFirstLetter(items: any[], key: string = "entityName") {
-  return items.reduce((acc, item) => {
-    const letter = item[key]?.charAt(0).toUpperCase() || "#";
-    if (!acc[letter]) acc[letter] = [];
-    acc[letter].push(item);
-    return acc;
-  }, {} as Record<string, any[]>);
+  return items.reduce(
+    (acc, item) => {
+      const letter = item[key]?.charAt(0).toUpperCase() || "#";
+      if (!acc[letter]) acc[letter] = [];
+      acc[letter].push(item);
+      return acc;
+    },
+    {} as Record<string, any[]>,
+  );
 }
 
 export function extractAddressLabel(json: string): string {
@@ -212,14 +215,14 @@ export function extractErrorMessage(error: any): string {
  */
 export const formatPercent = (
   value?: number | null,
-  multiply = true
+  digits: { min?: number; max?: number } = { min: 2, max: 2 },
 ): string => {
   if (value === null || value === undefined || isNaN(value)) return "–";
-  const val = multiply ? value * 100 : value;
-  return val.toLocaleString("fr-FR", {
+
+  return value.toLocaleString("fr-FR", {
     style: "percent",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: digits.min ?? 2,
+    maximumFractionDigits: digits.max ?? 2,
   });
 };
 
@@ -227,17 +230,22 @@ export const formatPercent = (
  * Formate un nombre standard à la française (pas de symbole €)
  * Ex : 1234.567 → 1 234,567
  */
-export const formatNumberFr = (
-  value?: number | null,
-  digits: { min?: number; max?: number } = { min: 2, max: 4 }
-): string => {
-  if (value === null || value === undefined || isNaN(value)) return "–";
-  return value.toLocaleString("fr-FR", {
-    minimumFractionDigits: digits.min ?? 2,
-    maximumFractionDigits: digits.max ?? 4,
-  });
-};
+interface FormatOptions {
+  min?: number;
+  max?: number;
+  currency?: boolean; // 🔥 ajout
+}
 
+export function formatNumberFr(value: number, options?: FormatOptions): string {
+  const { min = 2, max = 2, currency = false } = options || {};
+
+  const formatted = new Intl.NumberFormat("fr-FR", {
+    minimumFractionDigits: min,
+    maximumFractionDigits: max,
+  }).format(value);
+
+  return currency ? `${formatted} €` : formatted;
+}
 /**
  * Formate le nombre de parts avec 5 décimales et une virgule française.
  * Ex : 1234.56789 → "1 234,56789"
@@ -248,4 +256,59 @@ export const formatShares = (value?: number | null): string => {
     minimumFractionDigits: 5,
     maximumFractionDigits: 5,
   });
+};
+
+// src/life/utils/formatDateFr.ts
+
+export function formatDateFr(
+  date: string | Date,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+
+  if (isNaN(d.getTime())) {
+    return "";
+  }
+
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    ...options,
+  }).format(d);
+}
+
+export function formatDateTimeFr(date: string | Date): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+
+  if (isNaN(d.getTime())) {
+    return "";
+  }
+
+  const datePart = new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
+
+  const timePart = new Intl.DateTimeFormat("fr-FR", {
+    hour: "numeric",
+    minute: "2-digit",
+  })
+    .format(d)
+    .replace(":", "h");
+
+  return `${datePart} à ${timePart}`;
+}
+
+export const formatDateFrCapitalize = (date: string | Date) => {
+  const d = new Date(date);
+  const formatted = d.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };

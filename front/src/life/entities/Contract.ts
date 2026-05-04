@@ -38,7 +38,8 @@ export default interface Contract {
   totalFees?: number; // Frais cumulés
   performancePercent?: number; // Performance en %
 
-  totalSwitches?: number; // Arbitrages cumulés
+  totalSwitches?: number; // Nombre d'arbitrages exécutés
+  totalSwitchesAmount?: number; // Montant cumulé des arbitrages
 
   currentValue: number;
   redemptionValue?: number;

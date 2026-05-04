@@ -64,12 +64,7 @@ const OperationAttributes = () => {
       ? `${ENDPOINTS.CONTRACTS}/${entityForm.contractId}/available-supports`
       : "",
     enabled: !!entityForm.contractId,
-    queryKey: [
-      "available-supports",
-      entityForm.contractId,
-      entityForm.compartmentId ?? undefined,
-    ],
-    params: { compartmentId: entityForm.compartmentId },
+    queryKey: ["available-supports", entityForm.contractId],
   });
 
   // 🔄 Quand data change → mise à jour du store + allocations
@@ -83,16 +78,12 @@ const OperationAttributes = () => {
 
     const form: OperationForm = {
       contractId: operation.contractId,
-      compartmentId: operation.compartmentId,
       type: operation.type,
       status: operation.status,
       operationDate: operation.operationDate,
       amount: operation.amount ?? 0,
       currency: operation.currency,
-      withdrawalDetail: operation.withdrawalDetail ?? undefined,
-      arbitrageDetail: operation.arbitrageDetail ?? undefined,
-      advanceDetail: operation.advanceDetail ?? undefined,
-      paymentDetail: operation.paymentDetail ?? undefined,
+      details: operation.details ?? null,
       allocations: operation.allocations ?? [],
       createdDate: operation.createdDate,
       updatedDate: operation.updatedDate,
@@ -105,29 +96,10 @@ const OperationAttributes = () => {
       (operation.allocations ?? []).map((a) => ({
         ...a,
         supportId: a.supportId || a.support?.id || 0,
+        compartmentId: a.compartmentId || 0,
       })),
     );
   }, [operation]);
-
-  useEffect(() => {
-    store.setEntityForm((prev) => {
-      if (!prev) return prev;
-      if (!prev.paymentDetail) return prev;
-
-      const total = prev.amount ?? 0;
-      const current = prev.paymentDetail.amount ?? 0;
-
-      if (total === current) return prev;
-
-      return {
-        ...prev,
-        paymentDetail: {
-          ...prev.paymentDetail,
-          amount: total,
-        },
-      };
-    });
-  }, [entityForm.amount]);
 
   // 🔄 Synchroniser allocations locales → entityForm
   useEffect(() => {
@@ -137,6 +109,7 @@ const OperationAttributes = () => {
       const nextAllocations = allocations.map((a) => ({
         ...a,
         supportId: a.supportId || a.support?.id || 0,
+        compartmentId: a.compartmentId || 0,
       }));
 
       // Comparaison simple longueur pour éviter re-render inutile
@@ -161,7 +134,6 @@ const OperationAttributes = () => {
           store.entity as Operation,
           {},
           contract ?? undefined,
-          store.entity.compartment,
         )
       : [];
   };
@@ -204,9 +176,7 @@ const OperationAttributes = () => {
   };
 
   const customLabel = contract?.contractNumber
-    ? `Opération sur ${contract.contractNumber}${
-        store.entity.compartment ? " - " + store.entity.compartment.label : ""
-      }`
+    ? `Opération sur ${contract.contractNumber}`
     : "Opération";
 
   if (isLoading || !store.entity) return <Box>Chargement...</Box>;

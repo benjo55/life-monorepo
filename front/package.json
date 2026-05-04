@@ -27,6 +27,7 @@
     "@tiptap/react": "^3.14.0",
     "@tiptap/starter-kit": "^3.14.0",
     "axios": "^1.13.2",
+    "decimal.js": "^10.6.0",
     "flag-icons": "^7.5.0",
     "framer-motion": "^12.23.26",
     "libphonenumber-js": "^1.12.33",
@@ -46,9 +47,10 @@
     "react-toastify": "^11.0.5",
     "react-transition-group": "^4.4.5",
     "react-vertical-timeline-component": "^3.5.3",
-    "recharts": "^3.6.0",
+    "recharts": "^3.8.1",
     "styled-components": "^6.1.19",
-    "zod": "^3.22.4",
+    "vitest": "^4.1.4",
+    "zod": "^3.25.76",
     "zustand": "^5.0.9"
   },
   "devDependencies": {
