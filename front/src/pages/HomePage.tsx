@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   Box,
   Button,
@@ -10,7 +10,7 @@ import { HamburgerIcon } from "@chakra-ui/icons";
 import { Outlet } from "react-router";
 import NavBar from "./NavBar";
 import SideBar from "./SideBar";
-import { useBlueMode } from "../life/context/BlueModeContext";
+import { useBlueMode } from "../context/BlueModeContext";
 
 const SIDEBAR_WIDTH = "240px"; // Change la largeur ici
 
@@ -18,10 +18,11 @@ const HomePage = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { mode } = useBlueMode();
   const blueBg = "#18325c";
-  const sideBarBg =
-    mode === "blue"
-      ? blueBg
-      : useColorModeValue("background.light", "background.dark");
+  const sideBarBgLight = useColorModeValue(
+    "background.light",
+    "background.dark",
+  );
+  const sideBarBg = mode === "blue" ? blueBg : sideBarBgLight;
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);

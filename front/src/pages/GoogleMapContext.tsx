@@ -10,4 +10,5 @@ export const GoogleMapsProvider: React.FC<{
   return <LoadScript googleMapsApiKey={apiKey}>{children}</LoadScript>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useGoogleMaps = () => useContext(GoogleMapsContext);

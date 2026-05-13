@@ -19,11 +19,12 @@ function ReactPortal({
   wrapperId: string;
 }) {
   const [wrapperElement, setWrapperElement] = useState<HTMLDivElement | null>(
-    null
+    null,
   );
 
   useEffect(() => {
     const element = createWrapperAndAppendToBody(wrapperId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setWrapperElement(element);
   }, [wrapperId]);
 

@@ -1,10 +1,10 @@
-import { Divider, SimpleGrid } from "@chakra-ui/react";
+﻿import { Divider, SimpleGrid } from "@chakra-ui/react";
 import { nanoid } from "nanoid";
 import { useState } from "react";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Modal from "../../common/Modal/Modal";
-import CustomContainer from "../../life/components/Commons/Basic/CustomContainer";
+import CustomContainer from "../../components/Commons/Basic/CustomContainer";
 import OperationActions from "../components/Operations/OperationActions";
 import OperationFilter from "../components/Operations/OperationFilter";
 import OperationsForm, {
@@ -37,25 +37,25 @@ function AppBoost() {
   // Comportement;
 
   function handleCreateOperationSubmit(operation: OperationForm) {
-    var eligibleS1: number = eligible(
+    const eligibleS1: number = eligible(
       operations,
       operation.dateOperation,
       operation.montantOperation,
       1
     );
-    var eligibleS2: number = eligible(
+    const eligibleS2: number = eligible(
       operations,
       operation.dateOperation,
       operation.montantOperation,
       2
     );
-    var montantBoost: number = calculBoost(
+    const montantBoost: number = calculBoost(
       collecte,
       operation.dateOperation,
       eligibleS1,
       eligibleS2
     );
-    var newOperation: Operation = {
+    const newOperation: Operation = {
       ...operation,
       montantBoost: montantBoost,
       eligibleS1: eligibleS1,

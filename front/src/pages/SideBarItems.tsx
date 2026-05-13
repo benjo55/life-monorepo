@@ -1,4 +1,4 @@
-import { AiOutlineDollar } from "react-icons/ai";
+﻿import { AiOutlineDollar } from "react-icons/ai";
 import { CiViewTable } from "react-icons/ci";
 import {
   FaFileContract,
@@ -7,6 +7,7 @@ import {
   FaLifeRing,
   FaUserGraduate,
   FaMap,
+  FaBalanceScale,
 } from "react-icons/fa";
 import { FaPersonHiking } from "react-icons/fa6";
 import { FcSalesPerformance } from "react-icons/fc";
@@ -17,7 +18,7 @@ import {
   MdOutlineBrandingWatermark,
   MdSwapHoriz, // 🔹 Icône pour Opérations
 } from "react-icons/md";
-import { ENDPOINTS } from "../life/services/constants";
+import { ENDPOINTS } from "../services/constants";
 
 export const sideBarItems = [
   {
@@ -116,6 +117,13 @@ export const sideBarItems = [
     color: "blue",
     label: "Simulateur Boost",
     route: "/simulator",
+    category: "Outils & Simulation",
+  },
+  {
+    icon: FaBalanceScale,
+    color: "teal",
+    label: "Fiscalité",
+    route: "/taxProfiles",
     category: "Outils & Simulation",
   },
   {

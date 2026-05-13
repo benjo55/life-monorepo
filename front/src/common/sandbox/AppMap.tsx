@@ -1,6 +1,6 @@
-import React from "react";
-import Map from "../../life/components/Commons/Basic/Map";
-import CustomContainer from "../../life/components/Commons/Basic/CustomContainer";
+﻿import React from "react";
+import Map from "../../components/Commons/Basic/Map";
+import CustomContainer from "../../components/Commons/Basic/CustomContainer";
 import { Heading } from "@chakra-ui/react";
 
 const App: React.FC = () => {

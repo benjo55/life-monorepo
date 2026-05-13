@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
-import APIClient from "../../life/services/api-client";
-import { ENDPOINTS, baseInsee } from "../../life/services/constants";
+﻿import React, { useEffect, useState } from "react";
+import APIClient from "../../services/api-client";
+import { ENDPOINTS, baseInsee } from "../../services/constants";
 
 // Votre token d'accès
 const token = "pgCCRlgwYfgBhJn8l8fMPPXdIqIa";
@@ -9,7 +9,7 @@ const token = "pgCCRlgwYfgBhJn8l8fMPPXdIqIa";
 const inseeClient = new APIClient(ENDPOINTS.COMMUNES, baseInsee, token);
 
 const Insee: React.FC = () => {
-  const [data, setData] = useState<any[]>([]); // Stocker les données de l'API
+  const [data, setData] = useState<unknown[]>([]); // Stocker les données de l'API
   const [loading, setLoading] = useState<boolean>(true); // Indiquer si les données sont en cours de chargement
   const [error, setError] = useState<string | null>(null); // Stocker les erreurs éventuelles
 
@@ -22,8 +22,12 @@ const Insee: React.FC = () => {
         });
         setData(result.items); // Stocker les données dans l'état
         setLoading(false); // Marquer comme terminé
-      } catch (err: any) {
-        setError(err.message || "Erreur inconnue");
+      } catch (err: unknown) {
+        const message =
+          typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message?: string }).message ?? "Erreur inconnue")
+            : "Erreur inconnue";
+        setError(message);
         setLoading(false); // Marquer comme terminé, même en cas d'erreur
       }
     };

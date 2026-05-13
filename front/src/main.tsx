@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import ReactDOM from "react-dom/client";
 import { ChakraProvider, ColorModeScript } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,12 +8,12 @@ import { RouterProvider } from "react-router-dom";
 import { router } from "./routes/Routes";
 import { ToastContainer } from "react-toastify";
 import { GoogleMapsProvider } from "./pages/GoogleMapContext";
-import { AuthProvider } from "./life/context/AuthContext";
-import { DescriptionProvider } from "./life/context/DescriptionContext";
-import { BlueModeProvider } from "./life/context/BlueModeContext";
-import BlueModeThemeProvider from "./life/context/BlueModeThemeProvider";
+import { AuthProvider } from "./context/AuthContext";
+import { DescriptionProvider } from "./context/DescriptionContext";
+import { BlueModeProvider } from "./context/BlueModeContext";
+import BlueModeThemeProvider from "./context/BlueModeThemeProvider";
 import "flag-icons/css/flag-icons.min.css";
-import { UnsavedChangesProvider } from "./life/context/UnsavedChangesContext";
+import { UnsavedChangesProvider } from "./context/UnsavedChangesContext";
 
 // ✅ Ajout de MSW pour le mode développement
 // if (process.env.NODE_ENV === "development") {
@@ -30,13 +30,15 @@ const queryClient = new QueryClient({
   },
 });
 
+const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? "";
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AuthProvider>
       <BlueModeProvider>
         <BlueModeThemeProvider>
           <ChakraProvider theme={theme}>
-            <GoogleMapsProvider apiKey="AIzaSyCOWqzOePEoJcn2xFhjB7USKuM5ypdFNbI">
+            <GoogleMapsProvider apiKey={googleMapsApiKey}>
               <ColorModeScript
                 initialColorMode={theme.config.initialColorMode}
               />
@@ -54,5 +56,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         </BlueModeThemeProvider>
       </BlueModeProvider>
     </AuthProvider>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

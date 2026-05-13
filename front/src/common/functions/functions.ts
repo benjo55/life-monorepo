@@ -4,7 +4,7 @@ type ChangeHandler<T> = (name: keyof T, value: T[keyof T]) => void;
 
 export function useGenericForm<T>(
   initialValues: T,
-  onSubmit: (values: T) => void
+  onSubmit: (values: T) => void,
 ) {
   const [values, setValues] = useState<T>(initialValues);
 
@@ -75,12 +75,12 @@ export function dateISO(dateString: string): string {
   return `${year}-${month}-${day}`;
 }
 
-export function isDate(obj: any): obj is Date {
+export function isDate(obj: unknown): obj is Date {
   return obj instanceof Date && !isNaN(obj.getTime());
 }
 
 export const formatDateForDatetimeLocal = (
-  date: string | Date | null | undefined
+  date: string | Date | null | undefined,
 ): string => {
   if (!date) return ""; // Si la date est null ou undefined, retourner une chaîne vide
 
@@ -96,7 +96,7 @@ export const formatDateForDatetimeLocal = (
   return d.toISOString().slice(0, 16); // Format compatible avec datetime-local
 };
 
-export const toDateTimeLocalString = (date: any) => {
+export const toDateTimeLocalString = (date: unknown) => {
   // Si c’est déjà une string au bon format, la laisse tranquille
   if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(date)) {
     return date;
@@ -162,7 +162,7 @@ export const calculateAgeWithMonths = (birthDate: string | Date): string => {
  * @returns Une chaîne au format "YYYY-MM-DDTHH:mm" ou une chaîne vide si l'entrée est invalide.
  */
 export const convertToDatetimeLocalFormat = (
-  dateString: string | undefined
+  dateString: string | undefined,
 ): string => {
   if (!dateString) {
     console.error("Invalid dateString: undefined or empty");
@@ -216,7 +216,7 @@ export function toProperCase0(input: string): string {
     /([a-zA-ZÀ-ÿ])([a-zA-ZÀ-ÿ]*)/g,
     (_, firstLetter, rest) => {
       return firstLetter.toUpperCase() + rest.toLowerCase();
-    }
+    },
   );
 }
 

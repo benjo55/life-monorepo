@@ -1,6 +1,6 @@
-import { Button, VStack } from "@chakra-ui/react";
+﻿import { Button, VStack } from "@chakra-ui/react";
 import useStoreBoost from "../../storeBoost";
-import TextReadOnly from "../../../life/components/Commons/Basic/TextReadOnly";
+import TextReadOnly from "../../../components/Commons/Basic/TextReadOnly";
 
 const ReadOnlyCollecte = () => {
   const setCollecteId = useStoreBoost((s) => s.setCollecteId);

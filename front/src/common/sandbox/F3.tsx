@@ -8,7 +8,7 @@ import {
 import { capitalizeFirstLetter } from "../functions/functions";
 
 type Entity = {
-  [key: string]: any;
+  [key: string]: unknown;
 };
 
 type FormProps<T> = {
@@ -16,13 +16,13 @@ type FormProps<T> = {
   onChange: (entity: T) => void;
 };
 
-function F3<T>({ entity, onChange }: FormProps<T>) {
-  const handleChange = (key: keyof T, value: any) => {
+function F3<T extends Entity>({ entity, onChange }: FormProps<T>) {
+  const handleChange = (key: keyof T, value: unknown) => {
     onChange({ ...entity, [key]: value });
   };
 
-  const getPropertyType = (entity: any, key: string): string => {
-    const value = entity[key as keyof typeof entity];
+  const getPropertyType = (obj: Entity, key: string): string => {
+    const value = obj[key];
     return value instanceof Date ? "date" : typeof value;
   };
 
@@ -31,22 +31,22 @@ function F3<T>({ entity, onChange }: FormProps<T>) {
       onSubmit={(e) => {
         e.preventDefault();
 
-        function getPropertyValues<T extends Entity>(entity: T): any[] {
-          return Object.keys(entity as any).map((key) => entity[key]);
+        function getPropertyValues<TObj extends Entity>(obj: TObj): unknown[] {
+          return Object.keys(obj).map((key) => obj[key]);
         }
 
-        const propertyTypes = Object.keys(entity as any).map((key) => {
+        const propertyTypes = Object.keys(entity).map((key) => {
           const value = entity[key as keyof typeof entity];
           return value instanceof Date ? "date" : typeof value;
         });
 
         console.log("Submitted");
         console.log(Object.getOwnPropertyNames(entity));
-        console.log(getPropertyValues(entity as any));
+        console.log(getPropertyValues(entity));
         console.log(propertyTypes);
       }}
     >
-      {Object.keys(entity as any).map((key) => (
+      {Object.keys(entity).map((key) => (
         <HStack key={key as string} my={1}>
           <InputGroup>
             <InputLeftAddon w={"20%"}>
@@ -54,7 +54,7 @@ function F3<T>({ entity, onChange }: FormProps<T>) {
             </InputLeftAddon>
             <Input
               type={getPropertyType(entity, key)}
-              value={(entity as any)[key] as string}
+              value={String(entity[key as keyof T] ?? "")}
               onChange={(e) => handleChange(key as keyof T, e.target.value)}
             />
           </InputGroup>

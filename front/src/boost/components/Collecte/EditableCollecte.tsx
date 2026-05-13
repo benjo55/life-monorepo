@@ -15,7 +15,7 @@ const EditableCollecte = () => {
   const handleChange = (
     event: ChangeEvent<HTMLInputElement> | ChangeEvent<HTMLSelectElement>
   ) => {
-    var value: string | number | Date = event.target.value;
+    let value: string | number | Date = event.target.value;
 
     switch (event.target.type) {
       case "date":

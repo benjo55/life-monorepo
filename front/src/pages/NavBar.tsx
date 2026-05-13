@@ -1,4 +1,4 @@
-import {
+﻿import {
   Button,
   HStack,
   Image,
@@ -7,16 +7,16 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import logo from "../assets/images/logo.png";
-import ColorModeSwitch from "../life/components/Commons/Basic/ColorModeSwitch";
-import MegaMenu from "../life/components/Commons/Basic/MegaMenu";
-import SearchInput from "../life/components/Commons/SearchInput";
-import { useAuth } from "../life/context/AuthContext";
-import useQueryStore from "../life/storeQuery";
-import { getMegaMenuColumns } from "../life/utils/menuUtils";
-import PageSize from "../life/utils/PageSize";
+import ColorModeSwitch from "../components/Commons/Basic/ColorModeSwitch";
+import MegaMenu from "../components/Commons/Basic/MegaMenu";
+import SearchInput from "../components/Commons/SearchInput";
+import { useAuth } from "../context/AuthContext";
+import useQueryStore from "../storeQuery";
+import { getMegaMenuColumns } from "../utils/menuUtils";
+import PageSize from "../utils/PageSize";
 import { MdPerson, MdInvertColors } from "react-icons/md";
-import { useBlueMode } from "../life/context/BlueModeContext";
-import { useUnsavedChanges } from "../life/context/UnsavedChangesContext";
+import { useBlueMode } from "../context/BlueModeContext";
+import { useUnsavedChanges } from "../context/UnsavedChangesContext";
 
 const NavBar = () => {
   const endpoint = useQueryStore((s) => s.endpoint);
@@ -29,6 +29,7 @@ const NavBar = () => {
   const textColor = useColorModeValue("gray.800", "white");
   const buttonBg = useColorModeValue("blue.500", "blue.300");
   const buttonTextColor = useColorModeValue("white", "gray.900");
+  const buttonHoverBg = useColorModeValue("blue.600", "blue.400");
 
   const safeNavigate = async (path: string, label?: string) => {
     const ok = await confirmNavigation(label);
@@ -86,7 +87,7 @@ const NavBar = () => {
         <Button
           bg={buttonBg}
           color={buttonTextColor}
-          _hover={{ bg: useColorModeValue("blue.600", "blue.400") }}
+          _hover={{ bg: buttonHoverBg }}
           onClick={() => safeNavigate("/login", "Connexion")}
         >
           Connexion

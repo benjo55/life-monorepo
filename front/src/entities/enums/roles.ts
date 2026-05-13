@@ -1,0 +1,18 @@
+export const roles = {
+  beneficiary: "Bénéficiaire",
+  customer: "Client",
+  insured: "Assuré",
+  subscriber: "Souscripteur",
+  thirdParty: "Tiers",
+  notary: "Notaire",
+  suspect: "Suspect",
+  prospect: "Prospect",
+  contractor: "Contractant",
+  member: "Adhérent",
+  annuitant: "Rentier",
+  payer: "Payeur",
+  comember: "Co-adhérent",
+  attorney: "Mandataire Procuration",
+  guardian: "Tuteur",
+  undefined: "Non défini",
+} as const;

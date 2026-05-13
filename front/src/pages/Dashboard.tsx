@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -15,17 +15,25 @@ import {
   useToast,
   VStack,
 } from "@chakra-ui/react";
-import { useAuth } from "../life/context/AuthContext";
-import Role from "../life/entities/Role";
-import useInfiniteEntities from "../life/hooks/useInfiniteEntities";
-import { CACHE_KEYS, ENDPOINTS } from "../life/services/constants";
+import { useAuth } from "../context/AuthContext";
+import Role from "../entities/Role";
+import useInfiniteEntities from "../hooks/useInfiniteEntities";
+import { CACHE_KEYS, ENDPOINTS } from "../services/constants";
 
 const Dashboard = () => {
-  const [roles, setRoles] = useState<Role[]>([]);
   const { data } = useInfiniteEntities<Role>({
     cacheKey: CACHE_KEYS.ROLES,
     endpoint: ENDPOINTS.ROLES,
   });
+  const roles = useMemo(() => {
+    if (data && Array.isArray(data)) {
+      return data;
+    }
+    if (data?.pages) {
+      return data.pages.flatMap((page) => page.items);
+    }
+    return [] as Role[];
+  }, [data]);
 
   const { user, logout, register } = useAuth();
   const navigate = useNavigate();
@@ -42,14 +50,6 @@ const Dashboard = () => {
   useEffect(() => {
     console.log("🔍 Rôles reçus :", data); // Debugging
     console.log("🔍 Données utilisateur reçues :", user);
-
-    if (data && Array.isArray(data)) {
-      setRoles(data); // ✅ Correction : Si data est directement un tableau de rôles
-    } else if (data?.pages) {
-      setRoles(data.pages.flatMap((page) => page.items)); // ✅ Gestion du format paginé
-    } else {
-      setRoles([]); // ✅ Sécurisation en cas de données vides
-    }
 
     if (!user) {
       navigate("/login", { replace: true });
@@ -77,7 +77,7 @@ const Dashboard = () => {
         newUser.username,
         newUser.password,
         newUser.email,
-        newUser.roles
+        newUser.roles,
       );
       setRegisterStatus("✅ Utilisateur inscrit avec succès !");
       toast({
@@ -195,7 +195,7 @@ const Dashboard = () => {
                 onChange={(e) => {
                   const selectedRoles = Array.from(
                     e.target.selectedOptions,
-                    (option) => option.value
+                    (option) => option.value,
                   );
                   setNewUser((prevUser) => ({
                     ...prevUser,

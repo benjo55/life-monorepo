@@ -14,9 +14,7 @@ const OperationWelcome = () => {
   const editFormData = useStoreBoost((s) => s.collecteForm);
   const setCollecte = useStoreBoost((s) => s.setCollecte);
 
-  const {
-    formState: {},
-  } = useForm<CollecteForm>({ resolver: zodResolver(schemaCollecte) });
+  useForm<CollecteForm>({ resolver: zodResolver(schemaCollecte) });
 
   return (
     <>

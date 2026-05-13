@@ -6,7 +6,7 @@ declare module "react-big-calendar" {
     start: Date;
     end: Date;
     allDay?: boolean;
-    [key: string]: any;
+    [key: string]: unknown;
   }
 
   export interface CalendarProps {
@@ -16,14 +16,14 @@ declare module "react-big-calendar" {
     titleAccessor?: string | ((event: Event) => string);
     defaultView?: string;
     views?: string[];
-    localizer: any;
-    [key: string]: any;
+    localizer: unknown;
+    [key: string]: unknown;
   }
 
   const Calendar: ComponentType<CalendarProps>;
 
-  export function momentLocalizer(moment: any): any;
-  export function dateFnsLocalizer(options: any): any;
+  export function momentLocalizer(moment: unknown): unknown;
+  export function dateFnsLocalizer(options: unknown): unknown;
 
   export default Calendar;
 }

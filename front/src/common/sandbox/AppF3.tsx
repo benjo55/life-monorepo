@@ -1,6 +1,6 @@
-import { Heading } from "@chakra-ui/react";
+﻿import { Heading } from "@chakra-ui/react";
 import { useState } from "react";
-import { dataPersonForm, PersonForm } from "../../life/datas/dataPersons";
+import { dataPersonForm, PersonForm } from "../../datas/dataPersons";
 import F3 from "./F3";
 
 function App() {

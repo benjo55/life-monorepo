@@ -32,16 +32,14 @@ const OperationList = () => {
 
   const collecte = useStoreBoost((s) => s.collecte);
 
-  const {
-    formState: {},
-  } = useForm<OperationForm>({ resolver: zodResolver(schemaOperation) });
+  useForm<OperationForm>({ resolver: zodResolver(schemaOperation) });
 
   const visibleOperations = selectedCategory
     ? operations.filter((e) => e.categorieOperation === selectedCategory)
     : operations;
 
   function handleUpdateOperationSubmit(id: number, operation: OperationForm) {
-    var newOperation: Operation = {
+    const newOperation: Operation = {
       id: id,
       descriptionOperation: operation.descriptionOperation,
       dateOperation: operation.dateOperation,
@@ -53,7 +51,7 @@ const OperationList = () => {
     };
     const index = operations.findIndex((operation) => operation.id === id);
 
-    var newOperations = [...operations];
+    const newOperations = [...operations];
     newOperations.splice(index, 1, newOperation);
     recalculBoosts(collecte, newOperations);
     setOperations(newOperations);
@@ -115,7 +113,7 @@ const OperationList = () => {
                 {operations
                   .reduce(
                     (acc, operation) => operation.montantOperation + acc,
-                    0
+                    0,
                   )
                   .toLocaleString("fr-FR")}
                 {" €"}

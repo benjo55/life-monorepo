@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { ChakraProvider, Box, Text } from "@chakra-ui/react";
-import AddressManager from "../../life/components/Commons/Basic/AddressManager";
-import { GeoJSONFeature } from "../../life/components/Commons/interfaces";
+import AddressManager from "../../components/Commons/Basic/AddressManager";
+import { GeoJSONFeature } from "../../components/Commons/interfaces";
 
 const App: React.FC = () => {
   const [selectedAddress, setSelectedAddress] = useState<

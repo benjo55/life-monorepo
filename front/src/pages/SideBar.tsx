@@ -1,4 +1,4 @@
-import {
+﻿import {
   Box,
   List,
   ListIcon,
@@ -6,8 +6,8 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useBlueMode } from "../life/context/BlueModeContext";
-import { useUnsavedChanges } from "../life/context/UnsavedChangesContext";
+import { useBlueMode } from "../context/BlueModeContext";
+import { useUnsavedChanges } from "../context/UnsavedChangesContext";
 import { sideBarItems } from "./SideBarItems";
 
 interface SideBarProps {
@@ -34,12 +34,10 @@ const SideBar: React.FC<SideBarProps> = ({ onClose }) => {
   const activeColor = useColorModeValue("primary.700", "primary.100");
 
   // Fond et texte du sidebar
-  const bg =
-    mode === "blue"
-      ? "blue.900"
-      : useColorModeValue("background.light", "background.dark");
-  const textColor =
-    mode === "blue" ? "white" : useColorModeValue("gray.900", "gray.200");
+  const bgLight = useColorModeValue("background.light", "background.dark");
+  const textLight = useColorModeValue("gray.900", "gray.200");
+  const bg = mode === "blue" ? "blue.900" : bgLight;
+  const textColor = mode === "blue" ? "white" : textLight;
 
   const safeNavigate = async (path: string, label: string) => {
     const ok = await confirmNavigation(label);
@@ -56,7 +54,7 @@ const SideBar: React.FC<SideBarProps> = ({ onClose }) => {
           const iconColor =
             mode === "blue"
               ? "white"
-              : iconColors[item.color as keyof typeof iconColors] ?? gray;
+              : (iconColors[item.color as keyof typeof iconColors] ?? gray);
 
           return (
             <ListItem

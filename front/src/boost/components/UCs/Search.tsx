@@ -1,5 +1,5 @@
-import { Input } from "@chakra-ui/react";
-import CustomContainer from "../../../life/components/Commons/Basic/CustomContainer";
+﻿import { Input } from "@chakra-ui/react";
+import CustomContainer from "../../../components/Commons/Basic/CustomContainer";
 
 const Search = ({
   handleSearch,

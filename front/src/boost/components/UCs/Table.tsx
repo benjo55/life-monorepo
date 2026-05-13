@@ -1,7 +1,7 @@
-import { Flex, useColorMode } from "@chakra-ui/react";
+﻿import { Flex, useColorMode } from "@chakra-ui/react";
 import { useState, useMemo } from "react";
 import DataTable, { createTheme } from "react-data-table-component";
-import CustomContainer from "../../../life/components/Commons/Basic/CustomContainer";
+import CustomContainer from "../../../components/Commons/Basic/CustomContainer";
 import dataJSON from "../../datas/UC.json";
 import Search from "./Search";
 

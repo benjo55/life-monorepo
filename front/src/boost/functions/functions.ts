@@ -24,26 +24,27 @@ function eligible(
   operations: Operation[],
   date: Date,
   montant: number,
-  semestre: 1 | 2
+  semestre: 1 | 2,
 ) {
-  var montantEligible: number = 0;
-  var sommeS1 = operations.reduce(
+  let montantEligible: number = 0;
+  const sommeS1 = operations.reduce(
     (acc, operation) => operation.eligibleS1 + acc,
-    0
+    0,
   );
-  var sommeS2 = operations.reduce(
+  const sommeS2 = operations.reduce(
     (acc, operation) => operation.eligibleS2 + acc,
-    0
+    0,
   );
-  if (montant > 0 && dateInSemestre(date, semestre)) montantEligible = montant;
-  else {
-    semestre === 1
-      ? (montantEligible = Math.min(0, Math.max(montant, -sommeS1)))
-      : (montantEligible = Math.min(
-          0,
-          Math.max(montant, -sommeS1 - sommeS2) -
-            eligible(operations, date, montant, 1)
-        ));
+  if (montant > 0 && dateInSemestre(date, semestre)) {
+    montantEligible = montant;
+  } else if (semestre === 1) {
+    montantEligible = Math.min(0, Math.max(montant, -sommeS1));
+  } else {
+    montantEligible = Math.min(
+      0,
+      Math.max(montant, -sommeS1 - sommeS2) -
+        eligible(operations, date, montant, 1),
+    );
   }
   return montantEligible;
 }
@@ -52,11 +53,11 @@ function calculBoost(
   collecte: Collecte,
   date: Date,
   eligibleS1: number,
-  eligibleS2: number
+  eligibleS2: number,
 ): number {
-  var deltaQ = deltaQuantieme(date, finAnnee);
+  const deltaQ = deltaQuantieme(date, finAnnee);
 
-  var boost: number =
+  const boost: number =
     (deltaQ / 365) *
     (eligibleS1 * collecte.tauxCollecte1 + eligibleS2 * collecte.tauxCollecte2);
 
@@ -64,34 +65,34 @@ function calculBoost(
 }
 
 function recalculBoosts(collecte: Collecte, operations: Operation[]) {
-  var myOperations: Operation[] = [...operations].sort(function (
+  const myOperations: Operation[] = [...operations].sort(function (
     d1: Operation,
-    d2: Operation
+    d2: Operation,
   ) {
     return d1.dateOperation.getTime() - d2.dateOperation.getTime();
   });
 
   for (let i = 0; i < myOperations.length; i++) {
-    var lastOperations: Operation[] = myOperations.slice(0, i);
+    const lastOperations: Operation[] = myOperations.slice(0, i);
 
-    var copyMyOperation = [...lastOperations];
+    const copyMyOperation = [...lastOperations];
     myOperations[i].eligibleS1 = eligible(
       copyMyOperation,
       myOperations[i].dateOperation,
       myOperations[i].montantOperation,
-      1
+      1,
     );
     myOperations[i].eligibleS2 = eligible(
       copyMyOperation,
       myOperations[i].dateOperation,
       myOperations[i].montantOperation,
-      2
+      2,
     );
     myOperations[i].montantBoost = calculBoost(
       collecte,
       myOperations[i].dateOperation,
       myOperations[i].eligibleS1,
-      myOperations[i].eligibleS2
+      myOperations[i].eligibleS2,
     );
   }
 }
@@ -99,9 +100,9 @@ function recalculBoosts(collecte: Collecte, operations: Operation[]) {
 function handleChange(
   event: ChangeEvent<HTMLInputElement> | ChangeEvent<HTMLSelectElement>,
   form: CollecteForm | OperationForm,
-  updateFunction: (form: CollecteForm | OperationForm) => void
+  updateFunction: (form: CollecteForm | OperationForm) => void,
 ) {
-  var value: string | number | Date = event.target.value;
+  let value: string | number | Date = event.target.value;
   switch (event.target.type) {
     case "date":
       value = new Date(event.target.value);
@@ -129,7 +130,7 @@ function notifyOperation(libelle: string, operation?: Operation) {
       operation?.categorieOperation +
       " de " +
       operation?.montantOperation +
-      " €"
+      " €",
   );
 }
 

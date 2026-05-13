@@ -1,4 +1,5 @@
 import { extendTheme, ThemeConfig } from "@chakra-ui/react";
+import { StyleFunctionProps } from "@chakra-ui/theme-tools";
 
 // --- Interfaces personnalisées (inchangées) ---
 
@@ -39,6 +40,10 @@ interface CustomColors {
 const config: ThemeConfig = {
   initialColorMode: "system",
   useSystemColorMode: true,
+};
+
+type BlueModeStyleProps = StyleFunctionProps & {
+  theme?: StyleFunctionProps["theme"] & { __mode?: string };
 };
 
 const theme = extendTheme({
@@ -131,20 +136,20 @@ const theme = extendTheme({
     },
   },
   styles: {
-    global: (props: any) => {
+    global: (props: BlueModeStyleProps) => {
       const isBlue = props.theme?.__mode === "blue";
       return {
         body: {
           bg: isBlue
             ? "#18325c"
             : props.colorMode === "light"
-            ? "background.light"
-            : "background.dark",
+              ? "background.light"
+              : "background.dark",
           color: isBlue
             ? "#bfe6ff"
             : props.colorMode === "light"
-            ? "text.primary"
-            : "text.dark",
+              ? "text.primary"
+              : "text.dark",
           fontFamily: "'Inter', 'Lato', system-ui, sans-serif",
           fontWeight: "400",
           fontSize: "15px",
@@ -154,8 +159,8 @@ const theme = extendTheme({
           bg: isBlue
             ? "#18325c"
             : props.colorMode === "light"
-            ? "background.light"
-            : "background.dark",
+              ? "background.light"
+              : "background.dark",
           minHeight: "100vh",
         },
         "*": {
@@ -172,32 +177,32 @@ const theme = extendTheme({
         fontFamily: "heading",
       },
       variants: {
-        primary: (props: any) => {
+        primary: (props: BlueModeStyleProps) => {
           const isBlue = props.theme?.__mode === "blue";
           return {
             bg: isBlue
               ? "blueMode.500"
               : props.colorMode === "light"
-              ? "primary.500"
-              : "primary.400",
+                ? "primary.500"
+                : "primary.400",
             color: "white",
             _hover: {
               bg: isBlue
                 ? "blueMode.600"
                 : props.colorMode === "light"
-                ? "primary.400"
-                : "primary.300",
+                  ? "primary.400"
+                  : "primary.300",
             },
             _active: {
               bg: isBlue
                 ? "blueMode.700"
                 : props.colorMode === "light"
-                ? "primary.600"
-                : "primary.500",
+                  ? "primary.600"
+                  : "primary.500",
             },
           };
         },
-        outline: (props: any) => {
+        outline: (props: BlueModeStyleProps) => {
           const isBlue = props.theme?.__mode === "blue";
           return {
             borderRadius: "md",
@@ -205,29 +210,29 @@ const theme = extendTheme({
             color: isBlue
               ? "blueMode.200"
               : props.colorMode === "light"
-              ? "primary.700"
-              : "white",
+                ? "primary.700"
+                : "white",
             borderColor: isBlue
               ? "blueMode.200"
               : props.colorMode === "light"
-              ? "primary.700"
-              : "white",
+                ? "primary.700"
+                : "white",
             bg: isBlue
               ? "blueMode.800"
               : props.colorMode === "light"
-              ? "white"
-              : "gray.800",
+                ? "white"
+                : "gray.800",
             _hover: {
               bg: isBlue
                 ? "blueMode.700"
                 : props.colorMode === "light"
-                ? "primary.700"
-                : "white",
+                  ? "primary.700"
+                  : "white",
               color: isBlue
                 ? "white"
                 : props.colorMode === "light"
-                ? "white"
-                : "primary.700",
+                  ? "white"
+                  : "primary.700",
             },
           };
         },
@@ -237,35 +242,35 @@ const theme = extendTheme({
       },
     },
     Card: {
-      baseStyle: (props: any) => {
+      baseStyle: (props: BlueModeStyleProps) => {
         const isBlue = props.theme?.__mode === "blue";
         return {
           bg: isBlue
             ? "card.blue"
             : props.colorMode === "light"
-            ? "card.light"
-            : "card.dark",
+              ? "card.light"
+              : "card.dark",
           color: isBlue
             ? "text.primary"
             : props.colorMode === "light"
-            ? "text.primary"
-            : "text.dark",
+              ? "text.primary"
+              : "text.dark",
           borderRadius: "2xl",
           boxShadow: isBlue
             ? "0 2px 12px 0 rgba(24,50,92,0.45)"
             : props.colorMode === "light"
-            ? "lg"
-            : "0 2px 12px 0 rgba(0,0,0,0.45)",
+              ? "lg"
+              : "0 2px 12px 0 rgba(0,0,0,0.45)",
           border: isBlue
             ? "1.5px solid #355da3"
             : props.colorMode === "light"
-            ? "1px solid #f3f6f8"
-            : "1px solid rgba(255,255,255,0.04)",
+              ? "1px solid #f3f6f8"
+              : "1px solid rgba(255,255,255,0.04)",
         };
       },
     },
     Heading: {
-      baseStyle: (props: any) => {
+      baseStyle: (props: BlueModeStyleProps) => {
         const isBlue = props.theme?.__mode === "blue";
         return {
           fontFamily: "heading",
@@ -273,8 +278,8 @@ const theme = extendTheme({
           color: isBlue
             ? "blueMode.text"
             : props.colorMode === "light"
-            ? "gray.900"
-            : "whiteAlpha.900",
+              ? "gray.900"
+              : "whiteAlpha.900",
           letterSpacing: "-1px",
         };
       },
@@ -283,21 +288,21 @@ const theme = extendTheme({
       },
     },
     Text: {
-      baseStyle: (props: any) => {
+      baseStyle: (props: BlueModeStyleProps) => {
         const isBlue = props.theme?.__mode === "blue";
         return {
           fontFamily: "body",
           color: isBlue
             ? "blueMode.text"
             : props.colorMode === "light"
-            ? "gray.800"
-            : "gray.100",
+              ? "gray.800"
+              : "gray.100",
           fontSize: "md",
         };
       },
     },
     FormLabel: {
-      baseStyle: (props: any) => {
+      baseStyle: (props: BlueModeStyleProps) => {
         const isBlue = props.theme?.__mode === "blue";
         return {
           fontFamily: "body",
@@ -306,8 +311,8 @@ const theme = extendTheme({
           color: isBlue
             ? "blueMode.100"
             : props.colorMode === "light"
-            ? "gray.600"
-            : "gray.400",
+              ? "gray.600"
+              : "gray.400",
           letterSpacing: "0.04em",
           textTransform: "uppercase",
         };
